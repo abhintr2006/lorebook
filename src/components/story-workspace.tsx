@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { generateStoryPart, setStoryPublic } from "@/server/story.functions";
+import { generateStoryPart, setStoryPublic, generateChapterVideo } from "@/server/story.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Sparkles, Loader2, Brain, Download, Link as LinkIcon, Users } from "lucide-react";
+import { Sparkles, Loader2, Brain, Download, Link as LinkIcon, Users, Film, AlertTriangle } from "lucide-react";
 
 export type Part = {
   id: string;
@@ -13,6 +13,9 @@ export type Part = {
   user_input: string;
   ai_text: string;
   created_at: string;
+  video_url?: string | null;
+  video_status?: "pending" | "processing" | "ready" | "failed" | null;
+  video_error?: string | null;
 };
 
 export type StoryMeta = {
