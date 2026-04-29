@@ -14,6 +14,7 @@ const togglePublicInput = z.object({
   storyId: z.string().uuid(),
   isPublic: z.boolean(),
 });
+const partIdInput = z.object({ partId: z.string().uuid() });
 
 async function callAI(systemPrompt: string, userPrompt: string) {
   const apiKey = process.env.LOVABLE_API_KEY;
