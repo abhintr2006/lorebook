@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { generateStoryPart, setStoryPublic } from "@/server/story.functions";
+import { generateStoryPart, setStoryPublic, generateChapterVideo } from "@/server/story.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Sparkles, Loader2, Brain, Download, Link as LinkIcon, Users } from "lucide-react";
+import { Sparkles, Loader2, Brain, Download, Link as LinkIcon, Users, Film, AlertTriangle } from "lucide-react";
 
 export type Part = {
   id: string;
@@ -13,6 +13,9 @@ export type Part = {
   user_input: string;
   ai_text: string;
   created_at: string;
+  video_url?: string | null;
+  video_status?: "pending" | "processing" | "ready" | "failed" | null;
+  video_error?: string | null;
 };
 
 export type StoryMeta = {
@@ -33,11 +36,13 @@ export function StoryWorkspace({
 }) {
   const generate = useServerFn(generateStoryPart);
   const togglePublic = useServerFn(setStoryPublic);
+  const genVideo = useServerFn(generateChapterVideo);
   const [story, setStory] = useState<StoryMeta | null>(initialStory);
   const [parts, setParts] = useState<Part[]>(initialParts);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const triggeredRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setStory(initialStory);
@@ -47,6 +52,35 @@ export function StoryWorkspace({
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [parts.length, loading]);
+
+  const startVideoGen = async (partId: string) => {
+    if (triggeredRef.current.has(partId)) return;
+    triggeredRef.current.add(partId);
+    setParts((ps) => ps.map((p) => (p.id === partId ? { ...p, video_status: "processing" } : p)));
+    try {
+      const res = await genVideo({ data: { partId } });
+      setParts((ps) =>
+        ps.map((p) => (p.id === partId ? { ...p, video_url: res.videoUrl, video_status: "ready" } : p)),
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Video generation failed";
+      setParts((ps) =>
+        ps.map((p) => (p.id === partId ? { ...p, video_status: "failed", video_error: msg } : p)),
+      );
+      toast.error(`3D video failed: ${msg}`);
+    }
+  };
+
+  // Auto-trigger video generation for chapters that don't have one yet
+  useEffect(() => {
+    for (const p of parts) {
+      const status = p.video_status ?? "pending";
+      if (!p.video_url && (status === "pending" || status === "processing")) {
+        startVideoGen(p.id);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parts.length]);
 
   const isFirst = parts.length === 0;
 
@@ -65,6 +99,8 @@ export function StoryWorkspace({
           : { id: res.storyId, title: userInput.slice(0, 60), is_public: false, characters: res.characters },
       );
       onAfterGenerate?.(res.storyId);
+      // Kick off video generation in the background (don't await)
+      void startVideoGen(newPart.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
       setInput(userInput);
@@ -167,20 +203,56 @@ export function StoryWorkspace({
       )}
 
       <div className="space-y-6">
-        {parts.map((p) => (
-          <article
-            key={p.id}
-            className="rounded-xl border border-border/60 bg-card/70 p-6 shadow-card backdrop-blur-sm"
-          >
-            <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-widest text-primary/80">
-              <span className="font-display">Chapter {p.part_index}</span>
-              <span className="text-muted-foreground/60">— {p.user_input}</span>
-            </div>
-            <div className="whitespace-pre-wrap font-serif text-[1.05rem] leading-relaxed text-foreground/95">
-              {p.ai_text}
-            </div>
-          </article>
-        ))}
+        {parts.map((p) => {
+          const vstatus = p.video_status ?? "pending";
+          return (
+            <article
+              key={p.id}
+              className="rounded-xl border border-border/60 bg-card/70 p-6 shadow-card backdrop-blur-sm"
+            >
+              <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-widest text-primary/80">
+                <span className="font-display">Chapter {p.part_index}</span>
+                <span className="text-muted-foreground/60">— {p.user_input}</span>
+              </div>
+
+              {/* 3D AI Video */}
+              {vstatus === "ready" && p.video_url ? (
+                <video
+                  src={p.video_url}
+                  controls
+                  loop
+                  playsInline
+                  className="mb-4 w-full rounded-lg border border-primary/20 shadow-glow"
+                />
+              ) : vstatus === "processing" || vstatus === "pending" ? (
+                <div className="mb-4 flex aspect-video w-full items-center justify-center gap-3 rounded-lg border border-primary/20 bg-secondary/30 text-sm text-muted-foreground">
+                  <Film className="h-5 w-5 animate-pulse text-primary" />
+                  <span>Rendering 3D scene… this can take 1–3 minutes</span>
+                </div>
+              ) : vstatus === "failed" ? (
+                <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                  <span className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4" /> 3D video failed{p.video_error ? `: ${p.video_error}` : ""}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      triggeredRef.current.delete(p.id);
+                      startVideoGen(p.id);
+                    }}
+                  >
+                    Retry
+                  </Button>
+                </div>
+              ) : null}
+
+              <div className="whitespace-pre-wrap font-serif text-[1.05rem] leading-relaxed text-foreground/95">
+                {p.ai_text}
+              </div>
+            </article>
+          );
+        })}
 
         {loading && (
           <div className="flex items-center justify-center gap-3 rounded-xl border border-border/40 bg-card/40 p-6 text-muted-foreground">

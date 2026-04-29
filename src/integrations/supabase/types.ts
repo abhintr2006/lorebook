@@ -52,6 +52,9 @@ export type Database = {
           part_index: number
           story_id: string
           user_input: string
+          video_error: string | null
+          video_status: string
+          video_url: string | null
         }
         Insert: {
           ai_text: string
@@ -60,6 +63,9 @@ export type Database = {
           part_index: number
           story_id: string
           user_input: string
+          video_error?: string | null
+          video_status?: string
+          video_url?: string | null
         }
         Update: {
           ai_text?: string
@@ -68,6 +74,9 @@ export type Database = {
           part_index?: number
           story_id?: string
           user_input?: string
+          video_error?: string | null
+          video_status?: string
+          video_url?: string | null
         }
         Relationships: [
           {
