@@ -36,11 +36,13 @@ export function StoryWorkspace({
 }) {
   const generate = useServerFn(generateStoryPart);
   const togglePublic = useServerFn(setStoryPublic);
+  const genVideo = useServerFn(generateChapterVideo);
   const [story, setStory] = useState<StoryMeta | null>(initialStory);
   const [parts, setParts] = useState<Part[]>(initialParts);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const triggeredRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     setStory(initialStory);
@@ -50,6 +52,35 @@ export function StoryWorkspace({
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [parts.length, loading]);
+
+  const startVideoGen = async (partId: string) => {
+    if (triggeredRef.current.has(partId)) return;
+    triggeredRef.current.add(partId);
+    setParts((ps) => ps.map((p) => (p.id === partId ? { ...p, video_status: "processing" } : p)));
+    try {
+      const res = await genVideo({ data: { partId } });
+      setParts((ps) =>
+        ps.map((p) => (p.id === partId ? { ...p, video_url: res.videoUrl, video_status: "ready" } : p)),
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Video generation failed";
+      setParts((ps) =>
+        ps.map((p) => (p.id === partId ? { ...p, video_status: "failed", video_error: msg } : p)),
+      );
+      toast.error(`3D video failed: ${msg}`);
+    }
+  };
+
+  // Auto-trigger video generation for chapters that don't have one yet
+  useEffect(() => {
+    for (const p of parts) {
+      const status = p.video_status ?? "pending";
+      if (!p.video_url && (status === "pending" || status === "processing")) {
+        if (status === "pending") startVideoGen(p.id);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parts.length]);
 
   const isFirst = parts.length === 0;
 
@@ -68,6 +99,8 @@ export function StoryWorkspace({
           : { id: res.storyId, title: userInput.slice(0, 60), is_public: false, characters: res.characters },
       );
       onAfterGenerate?.(res.storyId);
+      // Kick off video generation in the background (don't await)
+      void startVideoGen(newPart.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
       setInput(userInput);
