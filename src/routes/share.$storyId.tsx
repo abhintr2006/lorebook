@@ -46,10 +46,10 @@ function SharePage() {
 
       <main className="mx-auto max-w-3xl px-6 py-10">
         <h1 className="font-display text-4xl text-gradient-gold">{story.title}</h1>
-        {story.characters && story.characters.length > 0 && (
+        {Array.isArray(story.characters) && (story.characters as string[]).length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Users className="h-4 w-4 text-primary/70" />
-            {story.characters.map((c: string) => (
+            {(story.characters as string[]).map((c: string) => (
               <span
                 key={c}
                 className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs text-primary"
@@ -69,6 +69,15 @@ function SharePage() {
               <div className="mb-3 text-xs uppercase tracking-widest text-primary/80">
                 <span className="font-display">Chapter {p.part_index}</span>
               </div>
+              {p.video_url && p.video_status === "ready" && (
+                <video
+                  src={p.video_url}
+                  controls
+                  loop
+                  playsInline
+                  className="mb-4 w-full rounded-lg border border-primary/20 shadow-glow"
+                />
+              )}
               <div className="whitespace-pre-wrap font-serif text-[1.05rem] leading-relaxed text-foreground/95">
                 {p.ai_text}
               </div>
