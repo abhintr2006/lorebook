@@ -209,3 +209,117 @@ export const getPublicStory = createServerFn({ method: "POST" })
     if (pErr) throw new Error(pErr.message);
     return { story, parts: parts ?? [] };
   });
+
+// ---- Video generation via fal.ai ----
+
+async function summarizeForVideo(aiText: string, characters: string[]): Promise<string> {
+  try {
+    const charBlock = characters.length ? `Recurring characters: ${characters.join(", ")}.` : "";
+    const summary = await callAI(
+      "You write ultra-vivid 1-2 sentence cinematic video prompts for a text-to-video AI. Describe a single concrete scene from the passage: setting, mood, lighting, camera angle. Cinematic 3D rendered look. No dialog. Max 60 words.",
+      `${charBlock}\n\nPASSAGE:\n${aiText.slice(0, 1500)}`,
+    );
+    const cleaned = summary.replace(/\n+/g, " ").trim().slice(0, 500);
+    return `${cleaned} Cinematic 3D animation, photorealistic CGI, dramatic lighting, shallow depth of field, smooth camera motion.`;
+  } catch {
+    return `${aiText.slice(0, 200)} Cinematic 3D animation, photorealistic CGI.`;
+  }
+}
+
+async function callFalVideo(prompt: string): Promise<string> {
+  const FAL_KEY = process.env.FAL_KEY;
+  if (!FAL_KEY) throw new Error("FAL_KEY not configured");
+
+  const submitRes = await fetch("https://queue.fal.run/fal-ai/wan/v2.2-5b/text-to-video", {
+    method: "POST",
+    headers: {
+      Authorization: `Key ${FAL_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      prompt,
+      num_frames: 81,
+      resolution: "720p",
+      aspect_ratio: "16:9",
+      enable_safety_checker: true,
+    }),
+  });
+
+  if (!submitRes.ok) {
+    const t = await submitRes.text();
+    console.error("fal submit error", submitRes.status, t);
+    throw new Error(`fal.ai submit failed (${submitRes.status})`);
+  }
+  const submitJson = (await submitRes.json()) as {
+    request_id: string;
+    status_url: string;
+    response_url: string;
+  };
+  const { status_url, response_url } = submitJson;
+
+  const deadline = Date.now() + 5 * 60 * 1000;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 4000));
+    const statusRes = await fetch(status_url, {
+      headers: { Authorization: `Key ${FAL_KEY}` },
+    });
+    if (!statusRes.ok) continue;
+    const status = (await statusRes.json()) as { status: string };
+    if (status.status === "COMPLETED") break;
+    if (status.status === "FAILED") throw new Error("fal.ai video generation failed");
+  }
+
+  const finalRes = await fetch(response_url, {
+    headers: { Authorization: `Key ${FAL_KEY}` },
+  });
+  if (!finalRes.ok) throw new Error("fal.ai result fetch failed");
+  const result = (await finalRes.json()) as { video?: { url: string } };
+  if (!result.video?.url) throw new Error("fal.ai returned no video URL");
+  return result.video.url;
+}
+
+export const generateChapterVideo = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .inputValidator((d) => partIdInput.parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase } = context;
+
+    const { data: part, error } = await supabase
+      .from("story_parts")
+      .select("id, ai_text, story_id, video_status, video_url")
+      .eq("id", data.partId)
+      .single();
+    if (error || !part) throw new Error("Chapter not found");
+    if (part.video_url && part.video_status === "ready") {
+      return { videoUrl: part.video_url, status: "ready" as const };
+    }
+
+    const { data: story } = await supabase
+      .from("stories")
+      .select("characters")
+      .eq("id", part.story_id)
+      .single();
+    const characters = Array.isArray(story?.characters) ? (story!.characters as string[]) : [];
+
+    await supabaseAdmin
+      .from("story_parts")
+      .update({ video_status: "processing", video_error: null })
+      .eq("id", part.id);
+
+    try {
+      const prompt = await summarizeForVideo(part.ai_text, characters);
+      const videoUrl = await callFalVideo(prompt);
+      await supabaseAdmin
+        .from("story_parts")
+        .update({ video_url: videoUrl, video_status: "ready", video_error: null })
+        .eq("id", part.id);
+      return { videoUrl, status: "ready" as const };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Video generation failed";
+      await supabaseAdmin
+        .from("story_parts")
+        .update({ video_status: "failed", video_error: msg })
+        .eq("id", part.id);
+      throw new Error(msg);
+    }
+  });
