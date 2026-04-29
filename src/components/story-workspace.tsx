@@ -76,7 +76,7 @@ export function StoryWorkspace({
     for (const p of parts) {
       const status = p.video_status ?? "pending";
       if (!p.video_url && (status === "pending" || status === "processing")) {
-        if (status === "pending") startVideoGen(p.id);
+        startVideoGen(p.id);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
