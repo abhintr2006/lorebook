@@ -14,7 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      stories: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      story_parts: {
+        Row: {
+          ai_text: string
+          created_at: string
+          id: string
+          part_index: number
+          story_id: string
+          user_input: string
+        }
+        Insert: {
+          ai_text: string
+          created_at?: string
+          id?: string
+          part_index: number
+          story_id: string
+          user_input: string
+        }
+        Update: {
+          ai_text?: string
+          created_at?: string
+          id?: string
+          part_index?: number
+          story_id?: string
+          user_input?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_parts_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
