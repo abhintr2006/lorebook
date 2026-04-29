@@ -1,6 +1,7 @@
-import { createFileRoute, getRouteApi, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { getStory } from "@/server/story.functions";
 import { StoryWorkspace, type Part, type StoryMeta } from "@/components/story-workspace";
+import { refreshLibrary } from "@/routes/_app";
 
 export const Route = createFileRoute("/_app/story/$storyId")({
   loader: async ({ params }) => {
@@ -28,16 +29,13 @@ export const Route = createFileRoute("/_app/story/$storyId")({
   ),
 });
 
-const layoutApi = getRouteApi("/_app");
-
 function StoryPage() {
   const { story, parts } = Route.useLoaderData();
-  const ctx = layoutApi.useRouteContext() as any;
   return (
     <StoryWorkspace
       initialStory={story as StoryMeta}
       initialParts={parts as Part[]}
-      onAfterGenerate={() => ctx.refreshLibrary?.()}
+      onAfterGenerate={() => refreshLibrary()}
     />
   );
 }
