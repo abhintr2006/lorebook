@@ -119,8 +119,9 @@ Write 2-4 rich paragraphs. Do not include meta commentary, headings, or "Part X"
         part_index: nextIndex,
         user_input: data.userInput,
         ai_text: aiText,
+        video_status: "pending",
       })
-      .select("id, part_index, user_input, ai_text, created_at")
+      .select("id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error")
       .single();
     if (insErr) throw new Error(insErr.message);
 
@@ -160,7 +161,7 @@ export const getStory = createServerFn({ method: "POST" })
     if (error || !story) throw new Error("Story not found");
     const { data: parts, error: pErr } = await supabase
       .from("story_parts")
-      .select("id, part_index, user_input, ai_text, created_at")
+      .select("id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error")
       .eq("story_id", data.storyId)
       .order("part_index", { ascending: true });
     if (pErr) throw new Error(pErr.message);
@@ -202,7 +203,7 @@ export const getPublicStory = createServerFn({ method: "POST" })
     if (!story) return { story: null, parts: [] };
     const { data: parts, error: pErr } = await supabaseAdmin
       .from("story_parts")
-      .select("id, part_index, user_input, ai_text, created_at")
+      .select("id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error")
       .eq("story_id", data.storyId)
       .order("part_index", { ascending: true });
     if (pErr) throw new Error(pErr.message);
