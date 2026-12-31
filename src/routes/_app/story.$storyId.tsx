@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, type ErrorComponentProps } from "@tanstack/react-router";
 import { getStory } from "@/server/story.functions";
 import { StoryWorkspace, type Part, type StoryMeta } from "@/components/story-workspace";
 import { refreshLibrary } from "@/routes/_app";
@@ -19,9 +19,9 @@ export const Route = createFileRoute("/_app/story/$storyId")({
     ],
   }),
   component: StoryPage,
-  errorComponent: ({ error }) => (
+  errorComponent: ({ error }: ErrorComponentProps) => (
     <div className="p-10 text-center text-muted-foreground">
-      Could not load story: {error.message}
+      Could not load story: {error instanceof Error ? error.message : "Unknown error"}
     </div>
   ),
   notFoundComponent: () => (
