@@ -1,178 +1,114 @@
-# Story Weaver AI
+# Mnemos
 
-🧠 PROJECT IDEA (simple explanation)
+**AI-assisted storytelling with persistent memory and cinematic chapter videos.** Mnemos lets writers guide a story chapter by chapter while the app carries recent narrative context forward.
 
-📌 Title:
+[![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TanStack Start](https://img.shields.io/badge/TanStack-Start-ef4444)](https://tanstack.com/start)
+[![Cloudflare Workers](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-f38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 
-AI Story Generator with Memory
+## Overview
 
-💡 Concept:
+Traditional one-shot story generation can lose details between prompts. Mnemos stores each chapter with its writing direction and uses the five most recent chapters as context when generating the next one. This helps keep characters, settings, and plot threads consistent while leaving the next direction in the writer's hands.
 
-This system generates stories using AI and remembers past story content to maintain:
+Each chapter can also receive an automatically generated 3D-style video. Video rendering is asynchronous and may take a few minutes.
 
- character consistency
+## Features
 
- plot continuity
+- **Continuing stories:** Start a story and guide later chapters with new directions.
+- **Recent-context memory:** The five latest chapters are included in the next generation request.
+- **Persistent library:** Stories and chapters are saved to Lovable Cloud and remain available between visits.
+- **Private accounts:** Sign-in and sign-up keep each writer's library scoped to their account.
+- **Character tracking:** Named characters are extracted from generated story text and shown with the story.
+- **Chapter video:** A 3D-style video render starts automatically for each new chapter; failed renders can be retried.
+- **Markdown export:** Download a story, its chapter directions, and its generated text as a Markdown file.
+- **Public sharing:** A story can be made public and opened from a read-only share link. Stories are private unless their owner enables sharing.
+- **Responsive writing workspace:** Continue from the chapter list, use the library sidebar, and generate with `Ctrl+Enter` or `Command+Enter`.
 
- logical storytelling
+## How it works
 
-👉 Unlike basic generators, it does not forget previous story parts
+1. The writer submits an initial idea or a direction for the next chapter.
+2. For an existing story, the app retrieves up to five recent chapters in chronological order.
+3. The Lovable AI Gateway combines that context with the new direction and generates the next chapter.
+4. The chapter, its direction, and its video status are saved in Lovable Cloud.
+5. Character names are refreshed, and a video render is requested through fal.ai.
+6. The writer can continue, export the story, or enable public sharing.
 
-🧪 PROTOTYPE (what your app looks like)
+## Technology
 
-🖥️ Screen Layout
+| Area | Technology |
+| --- | --- |
+| UI | React 19, TypeScript, Tailwind CSS 4 |
+| App framework and routing | TanStack Start and TanStack Router |
+| Data and authentication | Lovable Cloud |
+| Story generation and character extraction | Lovable AI Gateway, `google/gemini-3-flash-preview` |
+| Chapter video generation | fal.ai, `fal-ai/wan/v2.2-5b/text-to-video` |
+| Deployment configuration | Cloudflare Workers and Wrangler |
+| Package manager | Bun |
 
------------------------------------
-| 🧠 AI Story Generator           |
------------------------------------
-| [ User Input Box ]              |
-| "Start a story..."              |
------------------------------------
-| [Generate]  [New Story]         |
------------------------------------
-| Generated Story Output          |
-| (multi-paragraph story)         |
------------------------------------
+## Run locally
 
-🔄 User Flow
+### Requirements
 
-User types:
+- [Bun](https://bun.sh/) installed
+- Access to the project's Lovable Cloud environment and required service credentials
 
-Start a story about a lost king
+### Install and start
 
- AI generates story
-
-User continues:
-
-Continue the story with a dragon
-
- AI uses previous story memory
-👉 continues SAME story (not new one)
-
-🧠 Internal Working Prototype
-
-User Input
-    ↓
-Frontend (HTML/JS)
-    ↓
-Backend (FastAPI)
-    ↓
-Memory System (SQLite)
-    ↓
-LLM (AI Model)
-    ↓
-Response → UI
-
-⚙️ HOW YOUR SYSTEM WORKS
-
-Step 1: Input
-
-User enters text
-
-Step 2: Memory Retrieval
-
-System fetches last 5 story parts:
-
-SELECT story FROM database
-
-Step 3: Prompt Creation
-
-System builds:
-
-Previous story + new user input
-
-Step 4: AI Generation
-
-AI generates context-aware story
-
-Step 5: Save Memory
-
-New story is stored for future use
-
-🧩 KEY FEATURES (say this in viva)
-
-✅ 1. Context Awareness
-
- Uses previous story parts
-
- avoids random outputs
-
-✅ 2. Persistent Memory
-
- Stored in database
-
- survives multiple requests
-
-✅ 3. Interactive Storytelling
-
- User controls story direction
-
-✅ 4. Simple Architecture
-
- Frontend + Backend + AI + Database
-
-🆚 DIFFERENCE FROM NORMAL AI
-
-Normal GeneratorYour SystemNo memoryHas memoryNew story each timeContinues storyInconsistentConsistent
-
-🎯 PROBLEM STATEMENT
-
-Traditional AI story generators:
-
- forget past context
-
- create inconsistent narratives
-
-👉 Your system solves this by:
-introducing memory-based storytelling
-
-🏆 OBJECTIVE
-
- Build AI system that:
-
- remembers story
-
- maintains continuity
-
- improves user experience
-
-🔧 TECHNOLOGIES USED
-
- Frontend: HTML, CSS, JavaScript
-
- Backend: FastAPI
-
- Database: SQLite
-
- AI: OpenAI API
-
-📊 LIMITATIONS (say honestly)
-
- Memory limited to last few entries
-
- No deep character understanding
-
- Depends on API
-
-👉 (Examiners like honesty)
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/a63cc2ee-9a76-4df8-bf03-f4758945fdaa).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+git clone <repository-url>
+cd <repository-directory>
+bun install
+bun run dev
 ```
+
+The development server is normally available at `http://localhost:8080`.
+
+### Useful commands
+
+```bash
+bun run dev      # Start the development server
+bun run build    # Create a production build
+bun run preview  # Preview the production build locally
+bun run lint     # Run ESLint
+```
+
+## Configuration
+
+Provide credentials through a trusted local environment or the managed runtime settings. Do not commit credentials or place server-only secrets in browser-visible variables.
+
+| Variable | Used for |
+| --- | --- |
+| `SUPABASE_URL` | Lovable Cloud endpoint used by server-side clients |
+| `SUPABASE_PUBLISHABLE_KEY` | Authenticated data access |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only operations for public story sharing |
+| `LOVABLE_API_KEY` | Story generation and character extraction through the Lovable AI Gateway |
+| `FAL_KEY` | Chapter video generation |
+
+The browser auth client can also read `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` when those build-time variables are used. Never expose `SUPABASE_SERVICE_ROLE_KEY`, `LOVABLE_API_KEY`, or `FAL_KEY` to the browser.
+
+Story writing requires the Lovable Cloud and AI Gateway configuration. Video generation additionally requires a valid fal.ai credential. Video generation is a paid third-party capability and fal.ai usage may incur charges.
+
+## Data and privacy
+
+- Story records belong to the authenticated account that created them.
+- Stories are private by default. Enabling public sharing makes the story and its chapters available through its share link.
+- Deleting a story removes its associated chapters.
+- AI-generated text and video are produced by configured external services. Review their current terms and data handling before using the app with sensitive material.
+
+## Project structure
+
+```text
+src/
+  components/       Story workspace, library sidebar, and UI controls
+  hooks/            Authentication state
+  integrations/     Lovable Cloud client and authentication middleware
+  routes/           Auth, private story, and public share pages
+  server/           Story, memory, sharing, and video server functions
+supabase/
+  migrations/       Lovable Cloud schema and access-policy changes
+```
+
+## Implementation note
+
+This repository implements the prototype with TanStack Start, Lovable Cloud, the Lovable AI Gateway, and fal.ai. It does not use the FastAPI, SQLite, or OpenAI API stack described in the original project concept.
