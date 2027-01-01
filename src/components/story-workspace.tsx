@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { generateStoryPart, setStoryPublic, generateChapterVideo } from "@/lib/story.functions";
+import {
+  generateStoryPart,
+  getChapterVideoStatus,
+  setStoryPublic,
+  startChapterVideo,
+} from "@/lib/api";
+import { emptyStoryMemory, type Part, type StoryMeta } from "@/lib/story-memory";
+import { MemorySheet } from "@/components/memory-sheet";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -16,38 +22,23 @@ import {
   AlertTriangle,
 } from "lucide-react";
 
-export type Part = {
-  id: string;
-  part_index: number;
-  user_input: string;
-  ai_text: string;
-  created_at: string;
-  video_url?: string | null;
-  video_status?: "pending" | "processing" | "ready" | "failed" | null;
-  video_error?: string | null;
-};
-
-export type StoryMeta = {
-  id: string;
-  title: string;
-  is_public: boolean;
-  characters: string[] | null;
-};
+export type { Part, StoryMeta } from "@/lib/story-memory";
 
 export function StoryWorkspace({
   initialStory,
   initialParts,
+  initialIndexedCount = 0,
   onAfterGenerate,
 }: {
   initialStory: StoryMeta | null;
   initialParts: Part[];
+  initialIndexedCount?: number;
   onAfterGenerate?: (storyId: string) => void;
 }) {
-  const generate = useServerFn(generateStoryPart);
-  const togglePublic = useServerFn(setStoryPublic);
-  const genVideo = useServerFn(generateChapterVideo);
   const [story, setStory] = useState<StoryMeta | null>(initialStory);
   const [parts, setParts] = useState<Part[]>(initialParts);
+  const [indexedCount, setIndexedCount] = useState<number>(initialIndexedCount);
+  const [memoryOpen, setMemoryOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -61,15 +52,29 @@ export function StoryWorkspace({
     if (triggeredRef.current.has(partId)) return;
     triggeredRef.current.add(partId);
     if (markProcessing) {
-      setParts((ps) => ps.map((p) => (p.id === partId ? { ...p, video_status: "processing" } : p)));
-    }
-    try {
-      const res = await genVideo({ data: { partId } });
       setParts((ps) =>
         ps.map((p) =>
-          p.id === partId ? { ...p, video_url: res.videoUrl, video_status: "ready" } : p,
+          p.id === partId ? { ...p, video_status: "processing", video_error: null } : p,
         ),
       );
+    }
+    try {
+      const res = await startChapterVideo(partId);
+      if (res.status === "ready" && res.videoUrl) {
+        setParts((ps) =>
+          ps.map((p) =>
+            p.id === partId
+              ? { ...p, video_url: res.videoUrl, video_status: "ready", video_error: null }
+              : p,
+          ),
+        );
+      } else {
+        setParts((ps) =>
+          ps.map((p) =>
+            p.id === partId ? { ...p, video_status: "processing", video_error: null } : p,
+          ),
+        );
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Video generation failed";
       setParts((ps) =>
@@ -91,14 +96,24 @@ export function StoryWorkspace({
     for (const partId of pendingIds.split(",")) {
       if (triggeredRef.current.has(partId)) continue;
       triggeredRef.current.add(partId);
-      genVideo({ data: { partId } })
+      startChapterVideo(partId)
         .then((res) => {
           if (!active) return;
-          setParts((ps) =>
-            ps.map((p) =>
-              p.id === partId ? { ...p, video_url: res.videoUrl, video_status: "ready" } : p,
-            ),
-          );
+          if (res.status === "ready" && res.videoUrl) {
+            setParts((ps) =>
+              ps.map((p) =>
+                p.id === partId
+                  ? { ...p, video_url: res.videoUrl, video_status: "ready", video_error: null }
+                  : p,
+              ),
+            );
+          } else {
+            setParts((ps) =>
+              ps.map((p) =>
+                p.id === partId ? { ...p, video_status: "processing", video_error: null } : p,
+              ),
+            );
+          }
         })
         .catch((e) => {
           if (!active) return;
@@ -114,9 +129,60 @@ export function StoryWorkspace({
     return () => {
       active = false;
     };
-  }, [pendingIds, genVideo]);
+  }, [pendingIds]);
+
+  // Poll backend every 4s for any chapter video currently processing
+  const processingIds = parts
+    .filter((p) => p.video_status === "processing")
+    .map((p) => p.id)
+    .join(",");
+
+  useEffect(() => {
+    if (!processingIds) return;
+    let active = true;
+    const ids = processingIds.split(",");
+
+    const poll = () => {
+      for (const partId of ids) {
+        getChapterVideoStatus(partId)
+          .then((res) => {
+            if (!active) return;
+            if (res.videoStatus === "ready") {
+              setParts((ps) =>
+                ps.map((p) =>
+                  p.id === partId
+                    ? { ...p, video_status: "ready", video_url: res.videoUrl, video_error: null }
+                    : p,
+                ),
+              );
+            } else if (res.videoStatus === "failed") {
+              const msg = res.videoError || "Video generation failed";
+              setParts((ps) =>
+                ps.map((p) =>
+                  p.id === partId ? { ...p, video_status: "failed", video_error: msg } : p,
+                ),
+              );
+            }
+          })
+          .catch(() => {
+            // Keep polling on transient errors; next tick will retry.
+          });
+      }
+    };
+
+    const timer = window.setInterval(poll, 4000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [processingIds]);
 
   const isFirst = parts.length === 0;
+
+  const characterNames = (() => {
+    const fromMemory = (story?.memory?.characters ?? []).map((c) => c.name.trim()).filter(Boolean);
+    return fromMemory.length > 0 ? fromMemory : (story?.characters ?? []);
+  })();
 
   const onGenerate = async () => {
     if (!input.trim()) return;
@@ -125,19 +191,19 @@ export function StoryWorkspace({
     const userInput = input.trim();
     setInput("");
     try {
-      const res = await generate({ data: { storyId: story?.id ?? null, userInput } });
-      const newPart = res.part as Part;
+      const res = await generateStoryPart({ storyId: story?.id ?? null, userInput });
+      const newPart = res.part;
       setParts((p) => [...p, newPart]);
-      setStory((s) =>
-        s
-          ? { ...s, characters: res.characters }
-          : {
-              id: res.storyId,
-              title: userInput.slice(0, 60),
-              is_public: false,
-              characters: res.characters,
-            },
-      );
+      setIndexedCount(res.indexedCount);
+      setStory((s) => ({
+        id: s?.id ?? res.storyId,
+        title: s?.title ?? userInput.slice(0, 60),
+        is_public: s?.is_public ?? false,
+        characters: res.characters,
+        summary: res.summary,
+        summaryThroughPart: res.summaryThroughPart,
+        memory: res.memory,
+      }));
       onAfterGenerate?.(res.storyId);
       // For new stories, navigation mounts the story page which auto-triggers pending video gen
       if (!isNewStory) {
@@ -156,7 +222,7 @@ export function StoryWorkspace({
     const prev = story.is_public;
     setStory({ ...story, is_public: val });
     try {
-      await togglePublic({ data: { storyId: story.id, isPublic: val } });
+      await setStoryPublic(story.id, val);
       toast.success(val ? "Story is now public" : "Story is private");
     } catch (e) {
       setStory({ ...story, is_public: prev });
@@ -179,9 +245,7 @@ export function StoryWorkspace({
     if (!story || parts.length === 0) return;
     const md =
       `# ${story.title}\n\n` +
-      (story.characters?.length
-        ? `**Characters:** ${story.characters.join(", ")}\n\n---\n\n`
-        : "") +
+      (characterNames.length > 0 ? `**Characters:** ${characterNames.join(", ")}\n\n---\n\n` : "") +
       parts
         .map((p) => `## Chapter ${p.part_index}\n\n_Direction: ${p.user_input}_\n\n${p.ai_text}`)
         .join("\n\n");
@@ -203,10 +267,22 @@ export function StoryWorkspace({
               <h1 className="truncate font-display text-2xl text-gradient-gold">{story.title}</h1>
               <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Brain className="h-3 w-3" />
-                {parts.length} part{parts.length !== 1 ? "s" : ""} remembered
+                <span>
+                  {parts.length} part{parts.length !== 1 ? "s" : ""} remembered
+                  {(parts.length > 5 || indexedCount > 0) &&
+                    ` · ${indexedCount} indexed for recall`}
+                </span>
               </p>
             </div>
             <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setMemoryOpen(true)}
+                className="gap-2"
+              >
+                <Brain className="h-3.5 w-3.5" /> Memory
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -228,10 +304,10 @@ export function StoryWorkspace({
             </div>
           </div>
 
-          {story.characters && story.characters.length > 0 && (
+          {characterNames.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/50 pt-3">
               <Users className="h-3.5 w-3.5 text-primary/70" />
-              {story.characters.map((c) => (
+              {characterNames.map((c) => (
                 <span
                   key={c}
                   className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs text-primary"
@@ -242,6 +318,18 @@ export function StoryWorkspace({
             </div>
           )}
         </header>
+      )}
+
+      {story && (
+        <MemorySheet
+          open={memoryOpen}
+          onOpenChange={setMemoryOpen}
+          summary={story.summary}
+          summaryThroughPart={story.summaryThroughPart}
+          memory={story.memory ?? emptyStoryMemory()}
+          indexedCount={indexedCount}
+          totalParts={parts.length}
+        />
       )}
 
       {isFirst && !story && (
@@ -264,9 +352,15 @@ export function StoryWorkspace({
               key={p.id}
               className="rounded-xl border border-border/60 bg-card/70 p-6 shadow-card backdrop-blur-sm"
             >
-              <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-widest text-primary/80">
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-primary/80">
                 <span className="font-display">Chapter {p.part_index}</span>
                 <span className="text-muted-foreground/60">— {p.user_input}</span>
+                {p.recalled_parts && p.recalled_parts.length > 0 && (
+                  <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-border/60 bg-secondary/40 px-2 py-0.5 text-[11px] normal-case tracking-normal text-muted-foreground">
+                    <Brain className="h-3 w-3 text-primary/70" />
+                    Recalled {p.recalled_parts.map((n) => `Ch. ${n}`).join(", ")}
+                  </span>
+                )}
               </div>
 
               {/* 3D AI Video */}
@@ -294,7 +388,7 @@ export function StoryWorkspace({
                     variant="outline"
                     onClick={() => {
                       triggeredRef.current.delete(p.id);
-                      startVideoGen(p.id);
+                      void startVideoGen(p.id);
                     }}
                   >
                     Retry
