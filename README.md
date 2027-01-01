@@ -44,13 +44,13 @@ Each chapter can also receive an automatically generated 3D-style video. Video r
 | Story generation and character extraction | Lovable AI Gateway, `google/gemini-3-flash-preview` |
 | Chapter video generation | fal.ai, `fal-ai/wan/v2.2-5b/text-to-video` |
 | Deployment configuration | Cloudflare Workers and Wrangler |
-| Package manager | Bun |
+| Package manager | pnpm |
 
 ## Run locally
 
 ### Requirements
 
-- [Bun](https://bun.sh/) installed
+- [pnpm](https://pnpm.io/) installed
 - Access to the project's Lovable Cloud environment and required service credentials
 
 ### Install and start
@@ -58,8 +58,8 @@ Each chapter can also receive an automatically generated 3D-style video. Video r
 ```bash
 git clone <repository-url>
 cd <repository-directory>
-bun install
-bun run dev
+pnpm install
+pnpm run dev
 ```
 
 The development server is normally available at `http://localhost:8080`.
@@ -67,10 +67,10 @@ The development server is normally available at `http://localhost:8080`.
 ### Useful commands
 
 ```bash
-bun run dev      # Start the development server
-bun run build    # Create a production build
-bun run preview  # Preview the production build locally
-bun run lint     # Run ESLint
+pnpm run dev      # Start the development server
+pnpm run build    # Create a production build
+pnpm run preview  # Preview the production build locally
+pnpm run lint     # Run ESLint
 ```
 
 ## Configuration
