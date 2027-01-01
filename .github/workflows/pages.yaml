@@ -1,16 +1,8 @@
-name: Deploy Docs to GitHub Pages
+name: Deploy App to GitHub Pages
 
 on:
   push:
     branches: ["master"]
-    paths:
-      - "README.md"
-      - "CONTRIBUTING.md"
-      - "CODE_OF_CONDUCT.md"
-      - "SECURITY.md"
-      - "LICENSE"
-      - "docs/**"
-      - ".github/workflows/pages.yaml"
   workflow_dispatch:
 
 permissions:
@@ -24,39 +16,41 @@ concurrency:
 
 jobs:
   build:
-    name: Build Docs Site
+    name: Build Static App Shell
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
       - name: Setup Pages
         uses: actions/configure-pages@v6
 
-      - name: Stage documentation files
-        run: |
-          mkdir -p _site_src
-          cp README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md LICENSE _site_src/
-          cp -r docs _site_src/docs
-          cat > _site_src/_config.yml <<'EOF'
-          title: Mnemos
-          description: AI-assisted storytelling with persistent memory and cinematic chapter videos.
-          theme: jekyll-theme-primer
-          plugins:
-            - jekyll-relative-links
-          relative_links:
-            enabled: true
-            collections: false
-          EOF
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: Build with Jekyll
-        uses: actions/jekyll-build-pages@v1
-        with:
-          source: ./_site_src
-          destination: ./_site
+      - name: Build static SPA shell for GitHub Pages
+        env:
+          GITHUB_PAGES: "true"
+        run: pnpm run build
+
+      - name: Prepare SPA fallback and disable Jekyll
+        run: |
+          cp dist/client/index.html dist/client/404.html
+          touch dist/client/.nojekyll
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/client
 
   deploy:
     name: Deploy to GitHub Pages

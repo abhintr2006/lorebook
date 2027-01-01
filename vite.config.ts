@@ -6,4 +6,22 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-export default defineConfig();
+const isGitHubPages = process.env.GITHUB_PAGES === "true";
+
+export default defineConfig(
+  isGitHubPages
+    ? {
+        vite: { base: "/story-weaver-ai/" },
+        nitro: false,
+        tanstackStart: {
+          router: { basepath: "/story-weaver-ai" },
+          spa: {
+            enabled: true,
+            prerender: {
+              outputPath: "/index.html",
+            },
+          },
+        },
+      }
+    : undefined,
+);

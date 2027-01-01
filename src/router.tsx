@@ -55,8 +55,10 @@ function DefaultErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const getRouter = () => {
+  const basepath = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
   const router = createRouter({
     routeTree,
+    basepath,
     context: {},
     scrollRestoration: true,
     defaultPreloadStaleTime: 0,
