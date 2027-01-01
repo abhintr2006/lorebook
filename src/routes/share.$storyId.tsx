@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { getPublicStory } from "@/server/story.functions";
+import { getPublicStory } from "@/lib/story.functions";
 import { BookOpen, Users } from "lucide-react";
 
 export const Route = createFileRoute("/share/$storyId")({
