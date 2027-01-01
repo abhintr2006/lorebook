@@ -1,6 +1,6 @@
-# Mnemos Documentation
+# Lorebook Documentation
 
-Technical documentation for **Mnemos** (`story-weaver-ai`).
+Technical documentation for **Lorebook** (`lorebook`).
 
 ## Contents
 

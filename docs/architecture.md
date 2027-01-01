@@ -1,6 +1,6 @@
 # Architecture
 
-Mnemos is a full-stack TypeScript app built with **TanStack Start**, **TanStack Router**, **React 19**, and **Tailwind CSS 4**, deployed on **Cloudflare Workers** via Nitro.
+Lorebook is a full-stack TypeScript app built with **TanStack Start**, **TanStack Router**, **React 19**, and **Tailwind CSS 4**, deployed on **Cloudflare Workers** via Nitro.
 
 ## System Overview
 
@@ -46,7 +46,7 @@ flowchart TB
 | `/story/$storyId` | `src/routes/_app/story.$storyId.tsx` | Protected (`_app`) | Load and continue an existing story |
 | `/share/$storyId` | `src/routes/share.$storyId.tsx` | Public | Read-only view for stories with `is_public = true` |
 
-Protected routes sit under the `_app` layout (`src/routes/_app.tsx`), which wraps content in `SidebarProvider` + `AppSidebar`. Library refreshes after story creation or updates are signaled with a custom `mnemos:refresh-library` window event.
+Protected routes sit under the `_app` layout (`src/routes/_app.tsx`), which wraps content in `SidebarProvider` + `AppSidebar`. Library refreshes after story creation or updates are signaled with a custom `lorebook:refresh-library` window event.
 
 ## Server Functions (`src/lib/story.functions.ts`)
 

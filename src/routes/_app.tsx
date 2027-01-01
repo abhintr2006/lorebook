@@ -21,8 +21,8 @@ function AppLayout() {
 
   useEffect(() => {
     const handler = () => setRefreshKey((k) => k + 1);
-    window.addEventListener("mnemos:refresh-library", handler);
-    return () => window.removeEventListener("mnemos:refresh-library", handler);
+    window.addEventListener("lorebook:refresh-library", handler);
+    return () => window.removeEventListener("lorebook:refresh-library", handler);
   }, []);
 
   if (loading) {
@@ -56,5 +56,5 @@ function AppLayout() {
 }
 
 export function refreshLibrary() {
-  window.dispatchEvent(new Event("mnemos:refresh-library"));
+  window.dispatchEvent(new Event("lorebook:refresh-library"));
 }

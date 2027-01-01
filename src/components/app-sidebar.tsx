@@ -69,7 +69,7 @@ export function AppSidebar({ refreshKey = 0 }: { refreshKey?: number }) {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 ring-1 ring-primary/30">
             <BookOpen className="h-4 w-4 text-primary" />
           </div>
-          {!collapsed && <span className="font-display text-base text-gradient-gold">Mnemos</span>}
+          {!collapsed && <span className="font-display text-base text-gradient-gold">Lorebook</span>}
         </Link>
       </SidebarHeader>
 
