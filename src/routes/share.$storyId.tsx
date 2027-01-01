@@ -1,32 +1,70 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { getPublicStory } from "@/lib/story.functions";
-import { BookOpen, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { BookOpen, Loader2, Users } from "lucide-react";
+import { getPublicStory } from "@/lib/api";
+import type { PublicStoryResponse } from "@/lib/story-memory";
 
 export const Route = createFileRoute("/share/$storyId")({
-  loader: async ({ params }) => {
-    const res = await getPublicStory({ data: { storyId: params.storyId } });
-    if (!res.story) throw notFound();
-    return res;
-  },
-  head: ({ loaderData }) => ({
+  head: () => ({
     meta: [
-      { title: `${loaderData?.story?.title ?? "Shared Story"} — Lorebook` },
+      { title: "Shared Story — Lorebook" },
       { name: "description", content: "A story crafted with AI memory on Lorebook." },
-      { property: "og:title", content: `${loaderData?.story?.title ?? "Shared Story"} — Lorebook` },
+      { property: "og:title", content: "Shared Story — Lorebook" },
       { property: "og:description", content: "A story crafted with AI memory on Lorebook." },
     ],
   }),
   component: SharePage,
-  notFoundComponent: () => (
-    <div className="flex min-h-screen items-center justify-center p-10 text-center text-muted-foreground">
-      This story is private or doesn't exist.
-    </div>
-  ),
 });
 
 function SharePage() {
-  const { story, parts } = Route.useLoaderData();
-  if (!story) return null;
+  const { storyId } = Route.useParams();
+  return <ShareLoader key={storyId} storyId={storyId} />;
+}
+
+function ShareLoader({ storyId }: { storyId: string }) {
+  const [data, setData] = useState<PublicStoryResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getPublicStory(storyId)
+      .then((res) => {
+        if (!active) return;
+        setData(res);
+        if (res.story?.title) {
+          document.title = `${res.story.title} — Lorebook`;
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setData({ story: null, parts: [] });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [storyId]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const story = data?.story ?? null;
+  const parts = data?.parts ?? [];
+
+  if (!story) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-10 text-center text-muted-foreground">
+        This story is private or doesn't exist.
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen">
@@ -46,10 +84,10 @@ function SharePage() {
 
       <main className="mx-auto max-w-3xl px-6 py-10">
         <h1 className="font-display text-4xl text-gradient-gold">{story.title}</h1>
-        {Array.isArray(story.characters) && (story.characters as string[]).length > 0 && (
+        {Array.isArray(story.characters) && story.characters.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Users className="h-4 w-4 text-primary/70" />
-            {(story.characters as string[]).map((c: string) => (
+            {story.characters.map((c) => (
               <span
                 key={c}
                 className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs text-primary"

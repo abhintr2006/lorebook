@@ -328,7 +328,7 @@ func (r *Runner) doRequest(ctx context.Context, method, targetURL string, body [
 	if err != nil {
 		return nil, 0, fmt.Errorf("fal.ai request failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {

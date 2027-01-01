@@ -175,7 +175,7 @@ func (c *Client) doPost(ctx context.Context, path string, payload any) ([]byte, 
 	if err != nil {
 		return nil, fmt.Errorf("ai request %s failed: %w", path, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
