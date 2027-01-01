@@ -306,7 +306,7 @@ func (s *Store) UpdateStoryMemory(ctx context.Context, userID, storyID, summary 
 			characters = $4::jsonb,
 			updated_at = now()
 		WHERE id = $5 AND user_id = $6
-	`, summary, summaryThroughPart, memJSON, charsJSON, storyID, userID)
+	`, summary, summaryThroughPart, string(memJSON), string(charsJSON), storyID, userID)
 	if err != nil {
 		return fmt.Errorf("update story memory: %w", err)
 	}

@@ -147,9 +147,12 @@ export function StoryWorkspace({
     if (!processingIds) return;
     let active = true;
     const ids = processingIds.split(",");
+    const inFlight = new Set<string>();
 
     const poll = () => {
       for (const partId of ids) {
+        if (inFlight.has(partId)) continue;
+        inFlight.add(partId);
         getChapterVideoStatus(partId)
           .then((res) => {
             if (!active) return;
@@ -172,6 +175,9 @@ export function StoryWorkspace({
           })
           .catch(() => {
             // Keep polling on transient errors; next tick will retry.
+          })
+          .finally(() => {
+            inFlight.delete(partId);
           });
       }
     };
@@ -226,12 +232,12 @@ export function StoryWorkspace({
   const onTogglePublic = async (val: boolean) => {
     if (!story) return;
     const prev = story.is_public;
-    setStory({ ...story, is_public: val });
+    setStory((s) => (s ? { ...s, is_public: val } : s));
     try {
       await setStoryPublic(story.id, val);
       toast.success(val ? "Story is now public" : "Story is private");
     } catch (e) {
-      setStory({ ...story, is_public: prev });
+      setStory((s) => (s ? { ...s, is_public: prev } : s));
       toast.error(e instanceof Error ? e.message : "Failed to update");
     }
   };
