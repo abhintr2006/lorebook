@@ -114,6 +114,14 @@ supabase/
 
 This repository implements the prototype with TanStack Start, Lovable Cloud, the Lovable AI Gateway, and fal.ai. It does not use the FastAPI, SQLite, or OpenAI API stack described in the original project concept.
 
+## Documentation
+
+Detailed technical docs with Mermaid diagrams live in the [`docs/`](docs/README.md) folder:
+
+- [Architecture & Flows](docs/architecture.md)
+- [Database Schema & RLS](docs/database.md)
+- [Development & Deployment](docs/development.md)
+
 ## Contributing & Community
 
 - [Contributing Guide](CONTRIBUTING.md) — development setup, checks, and pull request workflow
