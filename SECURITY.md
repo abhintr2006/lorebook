@@ -17,7 +17,7 @@ discussions, or pull requests.
 Instead, report them privately using one of the following channels:
 
 1. **GitHub Private Vulnerability Reporting** (preferred):
-   <https://github.com/abhintr2006/story-weaver-ai/security/advisories/new>
+   <https://github.com/abhintr2006/lorebook/security/advisories/new>
 2. **Email:** **abhintr13@gmail.com**
 
 Please include:

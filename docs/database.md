@@ -1,6 +1,6 @@
 # Database & RLS
 
-Mnemos stores stories and chapters in **Supabase Postgres** (schema defined under `supabase/migrations/`, TypeScript types in `src/integrations/supabase/types.ts`).
+Lorebook stores stories and chapters in **Supabase Postgres** (schema defined under `supabase/migrations/`, TypeScript types in `src/integrations/supabase/types.ts`).
 
 ## Entity Relationship Diagram
 

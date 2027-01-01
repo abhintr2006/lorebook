@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_app/story/$storyId")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: `${loaderData?.story?.title ?? "Story"} — Mnemos` },
+      { title: `${loaderData?.story?.title ?? "Story"} — Lorebook` },
       { name: "description", content: "Continue your AI-generated story." },
     ],
   }),

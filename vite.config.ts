@@ -11,10 +11,10 @@ const isGitHubPages = process.env.GITHUB_PAGES === "true";
 export default defineConfig(
   isGitHubPages
     ? {
-        vite: { base: "/story-weaver-ai/" },
+        vite: { base: "/lorebook/" },
         nitro: false,
         tanstackStart: {
-          router: { basepath: "/story-weaver-ai" },
+          router: { basepath: "/lorebook" },
           spa: {
             enabled: true,
             prerender: {

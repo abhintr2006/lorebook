@@ -1,6 +1,6 @@
-# Mnemos
+# Lorebook
 
-**AI-assisted storytelling with persistent memory and cinematic chapter videos.** Mnemos lets writers guide a story chapter by chapter while the app carries recent narrative context forward.
+**AI-assisted storytelling with persistent memory and cinematic chapter videos.** Lorebook lets writers guide a story chapter by chapter while the app carries recent narrative context forward.
 
 [![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -10,7 +10,7 @@
 
 ## Overview
 
-Traditional one-shot story generation can lose details between prompts. Mnemos stores each chapter with its writing direction and uses the five most recent chapters as context when generating the next one. This helps keep characters, settings, and plot threads consistent while leaving the next direction in the writer's hands.
+Traditional one-shot story generation can lose details between prompts. Lorebook stores each chapter with its writing direction and uses the five most recent chapters as context when generating the next one. This helps keep characters, settings, and plot threads consistent while leaving the next direction in the writer's hands.
 
 Each chapter can also receive an automatically generated 3D-style video. Video rendering is asynchronous and may take a few minutes.
 
@@ -57,8 +57,8 @@ Each chapter can also receive an automatically generated 3D-style video. Video r
 ### Install and start
 
 ```bash
-git clone https://github.com/abhintr2006/story-weaver-ai.git
-cd story-weaver-ai
+git clone https://github.com/abhintr2006/lorebook.git
+cd lorebook
 pnpm install
 pnpm run dev
 ```

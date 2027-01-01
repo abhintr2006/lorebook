@@ -10,10 +10,10 @@ export const Route = createFileRoute("/share/$storyId")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: `${loaderData?.story?.title ?? "Shared Story"} — Mnemos` },
-      { name: "description", content: "A story crafted with AI memory on Mnemos." },
-      { property: "og:title", content: `${loaderData?.story?.title ?? "Shared Story"} — Mnemos` },
-      { property: "og:description", content: "A story crafted with AI memory on Mnemos." },
+      { title: `${loaderData?.story?.title ?? "Shared Story"} — Lorebook` },
+      { name: "description", content: "A story crafted with AI memory on Lorebook." },
+      { property: "og:title", content: `${loaderData?.story?.title ?? "Shared Story"} — Lorebook` },
+      { property: "og:description", content: "A story crafted with AI memory on Lorebook." },
     ],
   }),
   component: SharePage,
@@ -36,7 +36,7 @@ function SharePage() {
             <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 ring-1 ring-primary/30">
               <BookOpen className="h-4 w-4 text-primary" />
             </div>
-            <span className="font-display text-lg text-gradient-gold">Mnemos</span>
+            <span className="font-display text-lg text-gradient-gold">Lorebook</span>
           </Link>
           <Link to="/" className="text-xs text-muted-foreground hover:text-primary">
             Write your own →
@@ -86,7 +86,7 @@ function SharePage() {
         </div>
 
         <footer className="mt-16 border-t border-border/40 pt-6 text-center text-xs text-muted-foreground">
-          A tale woven on <Link to="/" className="text-primary hover:underline">Mnemos</Link> — AI storytelling with memory.
+          A tale woven on <Link to="/" className="text-primary hover:underline">Lorebook</Link> — AI storytelling with memory.
         </footer>
       </main>
     </div>
