@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Lorebook icon">
+  <defs>
+    <!-- Midnight-library indigo-plum radial background -->
+    <radialGradient id="bgGrad" cx="50%" cy="42%" r="65%" fx="50%" fy="38%">
+      <stop offset="0%" stop-color="#282140" />
+      <stop offset="100%" stop-color="#1c182e" />
+    </radialGradient>
+
+    <!-- Warm antique gold gradient for the open book -->
+    <linearGradient id="goldGrad" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#f0cb78" />
+      <stop offset="55%" stop-color="#dfa84f" />
+      <stop offset="100%" stop-color="#c98830" />
+    </linearGradient>
+
+    <!-- Brighter warm gold for the memory spark star -->
+    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0c2" />
+      <stop offset="50%" stop-color="#f0cb78" />
+      <stop offset="100%" stop-color="#d4953a" />
+    </linearGradient>
+
+    <!-- Refined thin warm-gold inner rim border -->
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0cb78" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#c98830" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#f0cb78" stop-opacity="0.55" />
+    </linearGradient>
+
+    <!-- Subtle glow behind the memory spark star -->
+    <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f0cb78" stop-opacity="0.38" />
+      <stop offset="55%" stop-color="#c98830" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#c98830" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded square container background -->
+  <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="url(#bgGrad)" />
+
+  <!-- Refined thin warm-gold inner rim border -->
+  <rect x="18" y="18" width="476" height="476" rx="96" ry="96" fill="none" stroke="url(#rimGrad)" stroke-width="3" />
+
+  <!-- Subtle glowing aura for the memory spark -->
+  <circle cx="256" cy="146" r="76" fill="url(#starGlow)" />
+
+  <!-- Four-point memory spark star rising above the book's center spine -->
+  <path
+    d="M256 84
+       C261 124, 278 141, 318 146
+       C278 151, 261 168, 256 208
+       C251 168, 234 151, 194 146
+       C234 141, 251 124, 256 84 Z"
+    fill="url(#starGrad)"
+  />
+
+  <!-- Bold geometric open hardcover book silhouette -->
+  <g fill="url(#goldGrad)">
+    <!-- Left page -->
+    <path
+      d="M104 206
+         C104 196, 112 190, 122 192
+         C176 202, 218 218, 246 244
+         L246 374
+         C214 352, 168 338, 118 334
+         C110 333, 104 326, 104 318
+         Z"
+    />
+    <!-- Right page -->
+    <path
+      d="M408 206
+         C408 196, 400 190, 390 192
+         C336 202, 294 218, 266 244
+         L266 374
+         C298 352, 344 338, 394 334
+         C402 333, 408 326, 408 318
+         Z"
+    />
+    <!-- Hardcover base & center spine cradle -->
+    <path
+      d="M84 228
+         C84 220, 92 216, 98 220
+         L98 332
+         C98 342, 106 350, 116 351
+         C168 356, 214 370, 248 394
+         L264 394
+         C298 370, 344 356, 396 351
+         C406 350, 414 342, 414 332
+         L414 220
+         C420 216, 428 220, 428 228
+         L428 346
+         C428 360, 417 371, 403 373
+         C350 379, 304 394, 270 418
+         C262 424, 250 424, 242 418
+         C208 394, 162 379, 109 373
+         C95 371, 84 360, 84 346
+         Z"
+    />
+  </g>
+</svg>
