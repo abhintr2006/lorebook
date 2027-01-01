@@ -4,13 +4,28 @@ import { useServerFn } from "@tanstack/react-start";
 import { listStories, deleteStory } from "@/lib/story.functions";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, SidebarFooter, useSidebar,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+  SidebarFooter,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { BookOpen, Plus, LogOut, Trash2, Globe } from "lucide-react";
@@ -33,18 +48,21 @@ export function AppSidebar({ refreshKey = 0 }: { refreshKey?: number }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [stories, setStories] = useState<StoryRow[]>([]);
 
-  const load = async () => {
-    try {
-      const res = await list();
-      setStories(res.stories as StoryRow[]);
-    } catch (e) {
-      // not signed in or error — leave empty
-    }
-  };
-
   useEffect(() => {
-    load();
-  }, [refreshKey]);
+    let active = true;
+    list()
+      .then((res) => {
+        if (active) setStories(res.stories as StoryRow[]);
+      })
+      .catch((e) => {
+        if (active) {
+          toast.error(e instanceof Error ? e.message : "Failed to load stories");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [list, refreshKey]);
 
   const onLogout = async () => {
     await supabase.auth.signOut();
@@ -69,7 +87,9 @@ export function AppSidebar({ refreshKey = 0 }: { refreshKey?: number }) {
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 ring-1 ring-primary/30">
             <BookOpen className="h-4 w-4 text-primary" />
           </div>
-          {!collapsed && <span className="font-display text-base text-gradient-gold">Lorebook</span>}
+          {!collapsed && (
+            <span className="font-display text-base text-gradient-gold">Lorebook</span>
+          )}
         </Link>
       </SidebarHeader>
 
@@ -101,14 +121,14 @@ export function AppSidebar({ refreshKey = 0 }: { refreshKey?: number }) {
                 return (
                   <SidebarMenuItem key={s.id} className="group">
                     <SidebarMenuButton asChild isActive={active}>
-                      <Link to="/story/$storyId" params={{ storyId: s.id }} className="flex items-center gap-2">
+                      <Link
+                        to="/story/$storyId"
+                        params={{ storyId: s.id }}
+                        className="flex items-center gap-2"
+                      >
                         <BookOpen className="h-3.5 w-3.5 shrink-0 text-primary/70" />
-                        {!collapsed && (
-                          <span className="flex-1 truncate text-sm">{s.title}</span>
-                        )}
-                        {!collapsed && s.is_public && (
-                          <Globe className="h-3 w-3 text-primary/60" />
-                        )}
+                        {!collapsed && <span className="flex-1 truncate text-sm">{s.title}</span>}
+                        {!collapsed && s.is_public && <Globe className="h-3 w-3 text-primary/60" />}
                       </Link>
                     </SidebarMenuButton>
                     {!collapsed && (

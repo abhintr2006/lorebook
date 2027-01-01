@@ -38,9 +38,7 @@ jobs:
       - name: Typecheck
         run: pnpm exec tsc --noEmit
 
-      # Non-blocking until existing CRLF Prettier / ESLint 10 findings are cleaned up
       - name: Lint
-        continue-on-error: true
         run: pnpm run lint
 
       - name: Build

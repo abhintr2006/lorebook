@@ -33,6 +33,7 @@ function StoryPage() {
   const { story, parts } = Route.useLoaderData();
   return (
     <StoryWorkspace
+      key={(story as StoryMeta).id}
       initialStory={story as StoryMeta}
       initialParts={parts as Part[]}
       onAfterGenerate={() => refreshLibrary()}

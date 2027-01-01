@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 import { BookOpen, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
@@ -13,7 +13,10 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign in — Lorebook" },
-      { name: "description", content: "Sign in or create an account to start writing stories with memory." },
+      {
+        name: "description",
+        content: "Sign in or create an account to start writing stories with memory.",
+      },
     ],
   }),
 });
@@ -50,7 +53,6 @@ function AuthPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <Toaster theme="dark" position="top-center" richColors />
       <div className="w-full max-w-md">
         <Link to="/" className="mb-8 flex items-center justify-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-primary/30">
@@ -77,7 +79,13 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={onSignUp} className="space-y-4 pt-4">
                 <Field label="Email" type="email" value={email} onChange={setEmail} />
-                <Field label="Password" type="password" value={password} onChange={setPassword} minLength={6} />
+                <Field
+                  label="Password"
+                  type="password"
+                  value={password}
+                  onChange={setPassword}
+                  minLength={6}
+                />
                 <SubmitButton loading={loading}>Create Account</SubmitButton>
                 <p className="text-center text-xs text-muted-foreground">
                   By signing up you start with an empty library.
@@ -92,8 +100,18 @@ function AuthPage() {
 }
 
 function Field({
-  label, type, value, onChange, minLength,
-}: { label: string; type: string; value: string; onChange: (v: string) => void; minLength?: number }) {
+  label,
+  type,
+  value,
+  onChange,
+  minLength,
+}: {
+  label: string;
+  type: string;
+  value: string;
+  onChange: (v: string) => void;
+  minLength?: number;
+}) {
   return (
     <div className="space-y-2">
       <Label>{label}</Label>
@@ -110,7 +128,11 @@ function Field({
 
 function SubmitButton({ loading, children }: { loading: boolean; children: React.ReactNode }) {
   return (
-    <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+    <Button
+      type="submit"
+      disabled={loading}
+      className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+    >
       {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
       {children}
     </Button>

@@ -1,4 +1,5 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Toaster } from "sonner";
 
 import appCss from "../styles.css?url";
 
@@ -30,10 +31,17 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Lorebook — AI Story Generator with Memory" },
-      { name: "description", content: "Generate immersive stories with an AI that remembers characters, plot, and tone across every chapter." },
+      {
+        name: "description",
+        content:
+          "Generate immersive stories with an AI that remembers characters, plot, and tone across every chapter.",
+      },
       { name: "author", content: "Lorebook" },
       { property: "og:title", content: "Lorebook — AI Story Generator with Memory" },
-      { property: "og:description", content: "Tales that remember themselves. Memory-based AI storytelling." },
+      {
+        property: "og:description",
+        content: "Tales that remember themselves. Memory-based AI storytelling.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -68,5 +76,10 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
-  return <Outlet />;
+  return (
+    <>
+      <Toaster theme="dark" position="top-center" richColors />
+      <Outlet />
+    </>
+  );
 }

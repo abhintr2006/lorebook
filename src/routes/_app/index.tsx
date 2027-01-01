@@ -7,7 +7,10 @@ export const Route = createFileRoute("/_app/")({
   head: () => ({
     meta: [
       { title: "New Story — Lorebook" },
-      { name: "description", content: "Begin a fresh tale. The AI remembers every chapter you write." },
+      {
+        name: "description",
+        content: "Begin a fresh tale. The AI remembers every chapter you write.",
+      },
     ],
   }),
 });
