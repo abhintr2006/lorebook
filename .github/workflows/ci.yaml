@@ -74,7 +74,7 @@ jobs:
         run: go build -o bin/server ./cmd/server
 
       - name: Lint (golangci-lint)
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@v10
         with:
           version: latest
           working-directory: server
