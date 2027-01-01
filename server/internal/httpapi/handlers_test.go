@@ -855,10 +855,11 @@ func TestStartVideoHandler_AlreadyReadyReturns200(t *testing.T) {
 	url := "https://cdn.example.com/ready.mp4"
 	store := &fakeStore{
 		claimVideoJobFn: func(_ context.Context, _, partID string) (db.VideoPartInput, bool, bool, error) {
-			return db.VideoPartInput{PartID: partID}, false, true, nil
+			return db.VideoPartInput{PartID: partID, VideoURL: &url}, false, true, nil
 		},
-		getVideoStatusFn: func(_ context.Context, _, partID string) (db.VideoStatusRecord, error) {
-			return db.VideoStatusRecord{PartID: partID, VideoStatus: "ready", VideoURL: &url}, nil
+		getVideoStatusFn: func(_ context.Context, _, _ string) (db.VideoStatusRecord, error) {
+			t.Fatalf("GetVideoStatus must not be called when ClaimVideoJob returns alreadyReady=true")
+			return db.VideoStatusRecord{}, nil
 		},
 	}
 	vid := &fakeVideo{}
@@ -895,6 +896,9 @@ func TestCORS_PreflightAndAllowedOrigin(t *testing.T) {
 	if got := rr.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:8080" {
 		t.Fatalf("Allow-Origin = %q, want http://localhost:8080", got)
 	}
+	if got := rr.Header().Get("Vary"); got != "Origin" {
+		t.Fatalf("preflight Vary = %q, want Origin", got)
+	}
 
 	req2 := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	req2.Header.Set("Origin", "https://evil.example.com")
@@ -902,5 +906,8 @@ func TestCORS_PreflightAndAllowedOrigin(t *testing.T) {
 	h.ServeHTTP(rr2, req2)
 	if got := rr2.Header().Get("Access-Control-Allow-Origin"); got != "" {
 		t.Fatalf("unexpected Allow-Origin for disallowed origin: %q", got)
+	}
+	if got := rr2.Header().Get("Vary"); got != "Origin" {
+		t.Fatalf("disallowed origin Vary = %q, want Origin", got)
 	}
 }

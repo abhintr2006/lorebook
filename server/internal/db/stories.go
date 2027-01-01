@@ -79,6 +79,7 @@ type VideoPartInput struct {
 	AIText     string
 	Memory     memory.StoryMemory
 	Characters []string
+	VideoURL   *string
 }
 
 // ListStories returns all stories owned by userID ordered by most recently updated first.
@@ -476,6 +477,7 @@ func (s *Store) ClaimVideoJob(ctx context.Context, userID, partID string) (part 
 	}
 
 	if videoStatus == "ready" && videoURL != nil && *videoURL != "" {
+		part.VideoURL = videoURL
 		return part, false, true, nil
 	}
 	if videoStatus == "processing" {
