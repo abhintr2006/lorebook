@@ -29,10 +29,10 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Mnemos — AI Story Generator with Memory" },
+      { title: "Lorebook — AI Story Generator with Memory" },
       { name: "description", content: "Generate immersive stories with an AI that remembers characters, plot, and tone across every chapter." },
-      { name: "author", content: "Mnemos" },
-      { property: "og:title", content: "Mnemos — AI Story Generator with Memory" },
+      { name: "author", content: "Lorebook" },
+      { property: "og:title", content: "Lorebook — AI Story Generator with Memory" },
       { property: "og:description", content: "Tales that remember themselves. Memory-based AI storytelling." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

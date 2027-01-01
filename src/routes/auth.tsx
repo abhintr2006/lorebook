@@ -12,7 +12,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
   head: () => ({
     meta: [
-      { title: "Sign in — Mnemos" },
+      { title: "Sign in — Lorebook" },
       { name: "description", content: "Sign in or create an account to start writing stories with memory." },
     ],
   }),
@@ -56,7 +56,7 @@ function AuthPage() {
           <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 ring-1 ring-primary/30">
             <BookOpen className="h-5 w-5 text-primary" />
           </div>
-          <span className="font-display text-2xl text-gradient-gold">Mnemos</span>
+          <span className="font-display text-2xl text-gradient-gold">Lorebook</span>
         </Link>
 
         <div className="rounded-2xl border border-border bg-card/80 p-6 shadow-card backdrop-blur-sm">
