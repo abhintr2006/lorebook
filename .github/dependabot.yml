@@ -15,6 +15,27 @@ updates:
           - "minor"
           - "patch"
 
+  # Go backend modules (server/go.mod)
+  - package-ecosystem: "gomod"
+    directory: "/server"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    groups:
+      go-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Docker base images (server/Dockerfile)
+  - package-ecosystem: "docker"
+    directory: "/server"
+    schedule:
+      interval: "monthly"
+
   # GitHub Actions workflows
   - package-ecosystem: "github-actions"
     directory: "/"
