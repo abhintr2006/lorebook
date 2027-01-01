@@ -20,6 +20,9 @@ export type Database = {
           created_at: string
           id: string
           is_public: boolean
+          memory: Json
+          summary: string
+          summary_through_part: number
           title: string
           updated_at: string
           user_id: string | null
@@ -30,6 +33,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_public?: boolean
+          memory?: Json
+          summary?: string
+          summary_through_part?: number
           title?: string
           updated_at?: string
           user_id?: string | null
@@ -39,6 +45,9 @@ export type Database = {
           created_at?: string
           id?: string
           is_public?: boolean
+          memory?: Json
+          summary?: string
+          summary_through_part?: number
           title?: string
           updated_at?: string
           user_id?: string | null
@@ -49,8 +58,10 @@ export type Database = {
         Row: {
           ai_text: string
           created_at: string
+          embedding: string | null
           id: string
           part_index: number
+          recalled_parts: number[]
           story_id: string
           user_input: string
           video_error: string | null
@@ -61,8 +72,10 @@ export type Database = {
         Insert: {
           ai_text: string
           created_at?: string
+          embedding?: string | null
           id?: string
           part_index: number
+          recalled_parts?: number[]
           story_id: string
           user_input: string
           video_error?: string | null
@@ -72,8 +85,10 @@ export type Database = {
         Update: {
           ai_text?: string
           created_at?: string
+          embedding?: string | null
           id?: string
           part_index?: number
+          recalled_parts?: number[]
           story_id?: string
           user_input?: string
           video_error?: string | null
@@ -95,7 +110,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      match_story_parts: {
+        Args: {
+          p_match_count?: number
+          p_max_part_index: number
+          p_min_similarity?: number
+          p_query_embedding: string
+          p_story_id: string
+        }
+        Returns: {
+          ai_text: string
+          id: string
+          part_index: number
+          similarity: number
+          user_input: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
