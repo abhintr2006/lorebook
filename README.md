@@ -8,6 +8,10 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-f38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+![Lorebook sign-in screen](public/og-image.jpg)
+
+_Preview of Lorebook's midnight-library sign-in screen with warm-gold accents and private account access._
+
 ## Overview
 
 Traditional one-shot story generation can lose details between prompts. Lorebook stores each chapter with its writing direction and uses the five most recent chapters as context when generating the next one. This helps keep characters, settings, and plot threads consistent while leaving the next direction in the writer's hands.
