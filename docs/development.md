@@ -54,12 +54,25 @@ flowchart LR
 
 Wrangler configuration lives in `wrangler.jsonc`. During build, Nitro generates `.output/server/wrangler.json` and `.wrangler/deploy/config.json` automatically.
 
+### Automated Cloudflare Workers Deployment
+
+`.github/workflows/deploy-cloudflare.yaml` deploys the full-stack Worker (including SSR and `src/lib/story.functions.ts`) whenever `CLOUDFLARE_API_TOKEN` is configured. Until those secrets are added, the job safely skips with a notice.
+
+1. Add repository secrets under **Settings → Secrets and variables → Actions**:
+   - `CLOUDFLARE_API_TOKEN` (Workers Scripts Edit permission)
+   - `CLOUDFLARE_ACCOUNT_ID`
+2. Configure Worker runtime secrets (once) via Wrangler:
+   ```bash
+   npx wrangler secret put SUPABASE_URL
+   npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
+   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   npx wrangler secret put LOVABLE_API_KEY
+   npx wrangler secret put FAL_KEY
+   ```
+
 ## Known Technical Caveats
 
 - **SSR auth vs. `localStorage`:** `_app.tsx` calls `supabase.auth.getSession()` in `beforeLoad`, while `previewAuthStorage()` returns `undefined` on the server. SSR therefore sees no session on protected routes.
-- **Synchronous video polling:** `callFalVideo` in `src/lib/story.functions.ts` polls fal.ai inside a single request for up to 5 minutes, which can hit serverless/worker timeouts and leave `video_status` stuck in `"processing"`.
-- **Toast container scope:** Sonner's `<Toaster />` is currently mounted only in `src/routes/auth.tsx`, not in `__root.tsx`, so toasts on `/`, `/story/$storyId`, and the sidebar do not render yet.
-- **Character extraction window:** `extractCharacters` runs against the last 5 retrieved chapters (sliced to the last 6,000 characters), so characters introduced earlier can drop out of `stories.characters`.
+- **Synchronous video polling:** `callFalVideo` in `src/lib/story.functions.ts` polls fal.ai inside a single request for up to 5 minutes (now throwing an explicit timeout error on expiry), which can still hit serverless/worker request timeouts on long renders.
 - **Schema constraints:** `story_parts` does not yet have a `UNIQUE (story_id, part_index)` constraint or a `CHECK` constraint on `video_status`.
 - **TypeScript & peer check:** `typescript` is pinned to `6.0.3` because `typescript-eslint@8.79.0` requires `<6.1.0`; deprecated transitive `tsconfck@3.1.6` warns about `typescript ^5.0.0`.
-- **ESLint 10 on Windows:** Running `pnpm run lint` reports CRLF line-ending errors from Prettier plus a few new `eslint-plugin-react-hooks@7` / `preserve-caught-error` violations in existing source and UI scaffold files.

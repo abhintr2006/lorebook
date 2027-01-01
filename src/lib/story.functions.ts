@@ -64,15 +64,19 @@ export const generateStoryPart = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     let storyId = data.storyId;
+    let existingCharacters: string[] = [];
     let previousParts: { user_input: string; ai_text: string; part_index: number }[] = [];
 
     if (storyId) {
       const { data: story, error: sErr } = await supabase
         .from("stories")
-        .select("id")
+        .select("id, characters")
         .eq("id", storyId)
         .single();
       if (sErr || !story) throw new Error("Story not found");
+      existingCharacters = Array.isArray(story.characters)
+        ? (story.characters as string[]).filter((c) => typeof c === "string")
+        : [];
       const { data: parts, error } = await supabase
         .from("story_parts")
         .select("user_input, ai_text, part_index")
@@ -81,20 +85,14 @@ export const generateStoryPart = createServerFn({ method: "POST" })
         .limit(5);
       if (error) throw new Error(error.message);
       previousParts = (parts ?? []).reverse();
-    } else {
-      const title = data.userInput.slice(0, 60);
-      const { data: created, error } = await supabase
-        .from("stories")
-        .insert({ title, user_id: userId })
-        .select("id")
-        .single();
-      if (error) throw new Error(error.message);
-      storyId = created.id;
     }
 
     const memoryBlock = previousParts.length
       ? previousParts
-          .map((p) => `--- Part ${p.part_index} ---\nUser direction: ${p.user_input}\nStory: ${p.ai_text}`)
+          .map(
+            (p) =>
+              `--- Part ${p.part_index} ---\nUser direction: ${p.user_input}\nStory: ${p.ai_text}`,
+          )
           .join("\n\n")
       : "(This is the beginning of the story.)";
 
@@ -107,6 +105,18 @@ Write 2-4 rich paragraphs. Do not include meta commentary, headings, or "Part X"
 
     const aiText = await callAI(systemPrompt, userPrompt);
     if (!aiText) throw new Error("Empty response from AI");
+
+    // Create the story row only after AI generation succeeds to avoid orphaned empty stories
+    if (!storyId) {
+      const title = data.userInput.slice(0, 60);
+      const { data: created, error } = await supabase
+        .from("stories")
+        .insert({ title, user_id: userId })
+        .select("id")
+        .single();
+      if (error) throw new Error(error.message);
+      storyId = created.id;
+    }
 
     const nextIndex = previousParts.length
       ? previousParts[previousParts.length - 1].part_index + 1
@@ -121,17 +131,31 @@ Write 2-4 rich paragraphs. Do not include meta commentary, headings, or "Part X"
         ai_text: aiText,
         video_status: "pending",
       })
-      .select("id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error")
+      .select(
+        "id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error",
+      )
       .single();
     if (insErr) throw new Error(insErr.message);
 
-    // Update title from first part if needed + refresh characters from full story
-    const fullStory = [...previousParts.map((p) => p.ai_text), aiText].join("\n\n");
-    const characters = await extractCharacters(fullStory);
-    await supabase
+    // Refresh characters from recent chapters and preserve previously known names
+    const recentStory = [...previousParts.map((p) => p.ai_text), aiText].join("\n\n");
+    const extracted = await extractCharacters(recentStory);
+    const seen = new Set<string>();
+    const characters = [...existingCharacters, ...extracted]
+      .filter((name) => {
+        const key = name.trim().toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 20);
+    const { error: updErr } = await supabase
       .from("stories")
       .update({ updated_at: new Date().toISOString(), characters })
       .eq("id", storyId!);
+    if (updErr) {
+      console.error("Failed to update story metadata", updErr.message);
+    }
 
     return { storyId: storyId!, part: inserted, characters };
   });
@@ -161,7 +185,9 @@ export const getStory = createServerFn({ method: "POST" })
     if (error || !story) throw new Error("Story not found");
     const { data: parts, error: pErr } = await supabase
       .from("story_parts")
-      .select("id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error")
+      .select(
+        "id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error",
+      )
       .eq("story_id", data.storyId)
       .order("part_index", { ascending: true });
     if (pErr) throw new Error(pErr.message);
@@ -172,8 +198,14 @@ export const deleteStory = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .validator((d) => idInput.parse(d))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("stories").delete().eq("id", data.storyId);
+    const { data: deleted, error } = await context.supabase
+      .from("stories")
+      .delete()
+      .eq("id", data.storyId)
+      .select("id")
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (!deleted) throw new Error("Story not found");
     return { ok: true };
   });
 
@@ -181,11 +213,14 @@ export const setStoryPublic = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .validator((d) => togglePublicInput.parse(d))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
+    const { data: updated, error } = await context.supabase
       .from("stories")
       .update({ is_public: data.isPublic })
-      .eq("id", data.storyId);
+      .eq("id", data.storyId)
+      .select("id")
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (!updated) throw new Error("Story not found");
     return { ok: true, isPublic: data.isPublic };
   });
 
@@ -203,7 +238,9 @@ export const getPublicStory = createServerFn({ method: "POST" })
     if (!story) return { story: null, parts: [] };
     const { data: parts, error: pErr } = await supabaseAdmin
       .from("story_parts")
-      .select("id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error")
+      .select(
+        "id, part_index, user_input, ai_text, created_at, video_url, video_status, video_error",
+      )
       .eq("story_id", data.storyId)
       .order("part_index", { ascending: true });
     if (pErr) throw new Error(pErr.message);
@@ -258,6 +295,7 @@ async function callFalVideo(prompt: string): Promise<string> {
   const { status_url, response_url } = submitJson;
 
   const deadline = Date.now() + 5 * 60 * 1000;
+  let completed = false;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 4000));
     const statusRes = await fetch(status_url, {
@@ -265,8 +303,14 @@ async function callFalVideo(prompt: string): Promise<string> {
     });
     if (!statusRes.ok) continue;
     const status = (await statusRes.json()) as { status: string };
-    if (status.status === "COMPLETED") break;
+    if (status.status === "COMPLETED") {
+      completed = true;
+      break;
+    }
     if (status.status === "FAILED") throw new Error("fal.ai video generation failed");
+  }
+  if (!completed) {
+    throw new Error("fal.ai video generation timed out");
   }
 
   const finalRes = await fetch(response_url, {
@@ -301,25 +345,27 @@ export const generateChapterVideo = createServerFn({ method: "POST" })
       .single();
     const characters = Array.isArray(story?.characters) ? (story!.characters as string[]) : [];
 
-    await supabaseAdmin
+    const { error: procErr } = await supabase
       .from("story_parts")
       .update({ video_status: "processing", video_error: null })
       .eq("id", part.id);
+    if (procErr) throw new Error(procErr.message);
 
     try {
       const prompt = await summarizeForVideo(part.ai_text, characters);
       const videoUrl = await callFalVideo(prompt);
-      await supabaseAdmin
+      const { error: readyErr } = await supabase
         .from("story_parts")
         .update({ video_url: videoUrl, video_status: "ready", video_error: null })
         .eq("id", part.id);
+      if (readyErr) throw new Error(readyErr.message);
       return { videoUrl, status: "ready" as const };
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Video generation failed";
-      await supabaseAdmin
+      await supabase
         .from("story_parts")
         .update({ video_status: "failed", video_error: msg })
         .eq("id", part.id);
-      throw new Error(msg);
+      throw new Error(msg, { cause: e });
     }
   });

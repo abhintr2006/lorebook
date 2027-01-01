@@ -5,7 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Sparkles, Loader2, Brain, Download, Link as LinkIcon, Users, Film, AlertTriangle } from "lucide-react";
+import {
+  Sparkles,
+  Loader2,
+  Brain,
+  Download,
+  Link as LinkIcon,
+  Users,
+  Film,
+  AlertTriangle,
+} from "lucide-react";
 
 export type Part = {
   id: string;
@@ -45,22 +54,21 @@ export function StoryWorkspace({
   const triggeredRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    setStory(initialStory);
-    setParts(initialParts);
-  }, [initialStory, initialParts]);
-
-  useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [parts.length, loading]);
 
-  const startVideoGen = async (partId: string) => {
+  const startVideoGen = async (partId: string, markProcessing = true) => {
     if (triggeredRef.current.has(partId)) return;
     triggeredRef.current.add(partId);
-    setParts((ps) => ps.map((p) => (p.id === partId ? { ...p, video_status: "processing" } : p)));
+    if (markProcessing) {
+      setParts((ps) => ps.map((p) => (p.id === partId ? { ...p, video_status: "processing" } : p)));
+    }
     try {
       const res = await genVideo({ data: { partId } });
       setParts((ps) =>
-        ps.map((p) => (p.id === partId ? { ...p, video_url: res.videoUrl, video_status: "ready" } : p)),
+        ps.map((p) =>
+          p.id === partId ? { ...p, video_url: res.videoUrl, video_status: "ready" } : p,
+        ),
       );
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Video generation failed";
@@ -71,21 +79,48 @@ export function StoryWorkspace({
     }
   };
 
-  // Auto-trigger video generation for chapters that don't have one yet
+  // Auto-trigger video generation only for pending chapters (avoid re-submitting processing jobs)
+  const pendingIds = parts
+    .filter((p) => !p.video_url && (p.video_status ?? "pending") === "pending")
+    .map((p) => p.id)
+    .join(",");
+
   useEffect(() => {
-    for (const p of parts) {
-      const status = p.video_status ?? "pending";
-      if (!p.video_url && (status === "pending" || status === "processing")) {
-        startVideoGen(p.id);
-      }
+    if (!pendingIds) return;
+    let active = true;
+    for (const partId of pendingIds.split(",")) {
+      if (triggeredRef.current.has(partId)) continue;
+      triggeredRef.current.add(partId);
+      genVideo({ data: { partId } })
+        .then((res) => {
+          if (!active) return;
+          setParts((ps) =>
+            ps.map((p) =>
+              p.id === partId ? { ...p, video_url: res.videoUrl, video_status: "ready" } : p,
+            ),
+          );
+        })
+        .catch((e) => {
+          if (!active) return;
+          const msg = e instanceof Error ? e.message : "Video generation failed";
+          setParts((ps) =>
+            ps.map((p) =>
+              p.id === partId ? { ...p, video_status: "failed", video_error: msg } : p,
+            ),
+          );
+          toast.error(`3D video failed: ${msg}`);
+        });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parts.length]);
+    return () => {
+      active = false;
+    };
+  }, [pendingIds, genVideo]);
 
   const isFirst = parts.length === 0;
 
   const onGenerate = async () => {
     if (!input.trim()) return;
+    const isNewStory = !story;
     setLoading(true);
     const userInput = input.trim();
     setInput("");
@@ -96,11 +131,18 @@ export function StoryWorkspace({
       setStory((s) =>
         s
           ? { ...s, characters: res.characters }
-          : { id: res.storyId, title: userInput.slice(0, 60), is_public: false, characters: res.characters },
+          : {
+              id: res.storyId,
+              title: userInput.slice(0, 60),
+              is_public: false,
+              characters: res.characters,
+            },
       );
       onAfterGenerate?.(res.storyId);
-      // Kick off video generation in the background (don't await)
-      void startVideoGen(newPart.id);
+      // For new stories, navigation mounts the story page which auto-triggers pending video gen
+      if (!isNewStory) {
+        void startVideoGen(newPart.id);
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Something went wrong");
       setInput(userInput);
@@ -122,18 +164,24 @@ export function StoryWorkspace({
     }
   };
 
-  const onCopyShareLink = () => {
+  const onCopyShareLink = async () => {
     if (!story) return;
-    const url = `${window.location.origin}/share/${story.id}`;
-    navigator.clipboard.writeText(url);
-    toast.success("Share link copied");
+    const url = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, "")}/share/${story.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Share link copied");
+    } catch {
+      toast.error("Could not copy share link");
+    }
   };
 
   const onExport = () => {
     if (!story || parts.length === 0) return;
     const md =
       `# ${story.title}\n\n` +
-      (story.characters?.length ? `**Characters:** ${story.characters.join(", ")}\n\n---\n\n` : "") +
+      (story.characters?.length
+        ? `**Characters:** ${story.characters.join(", ")}\n\n---\n\n`
+        : "") +
       parts
         .map((p) => `## Chapter ${p.part_index}\n\n_Direction: ${p.user_input}_\n\n${p.ai_text}`)
         .join("\n\n");
@@ -159,7 +207,13 @@ export function StoryWorkspace({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={onExport} disabled={parts.length === 0} className="gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onExport}
+                disabled={parts.length === 0}
+                className="gap-2"
+              >
                 <Download className="h-3.5 w-3.5" /> Export
               </Button>
               <div className="flex items-center gap-2 rounded-md border border-border bg-secondary/40 px-3 py-1.5">
@@ -232,7 +286,8 @@ export function StoryWorkspace({
               ) : vstatus === "failed" ? (
                 <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
                   <span className="flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4" /> 3D video failed{p.video_error ? `: ${p.video_error}` : ""}
+                    <AlertTriangle className="h-4 w-4" /> 3D video failed
+                    {p.video_error ? `: ${p.video_error}` : ""}
                   </span>
                   <Button
                     size="sm"

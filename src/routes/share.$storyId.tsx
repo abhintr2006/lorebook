@@ -61,7 +61,7 @@ function SharePage() {
         )}
 
         <div className="mt-8 space-y-6">
-          {parts.map((p: any) => (
+          {parts.map((p) => (
             <article
               key={p.id}
               className="rounded-xl border border-border/60 bg-card/70 p-6 shadow-card backdrop-blur-sm"
@@ -86,7 +86,11 @@ function SharePage() {
         </div>
 
         <footer className="mt-16 border-t border-border/40 pt-6 text-center text-xs text-muted-foreground">
-          A tale woven on <Link to="/" className="text-primary hover:underline">Lorebook</Link> — AI storytelling with memory.
+          A tale woven on{" "}
+          <Link to="/" className="text-primary hover:underline">
+            Lorebook
+          </Link>{" "}
+          — AI storytelling with memory.
         </footer>
       </main>
     </div>
