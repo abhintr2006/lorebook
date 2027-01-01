@@ -40,15 +40,26 @@ function AuthPage() {
   const onSignUp = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
+    const redirectBase = import.meta.env.BASE_URL.endsWith("/")
+      ? import.meta.env.BASE_URL
+      : `${import.meta.env.BASE_URL}/`;
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/` },
+      options: { emailRedirectTo: `${window.location.origin}${redirectBase}` },
     });
     setLoading(false);
     if (error) return toast.error(error.message);
-    toast.success("Account created — you're in!");
-    navigate({ to: "/" });
+    if (data.session) {
+      toast.success("Account created — you're in!");
+      navigate({ to: "/" });
+      return;
+    }
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      toast.error("An account with this email already exists. Try signing in.");
+      return;
+    }
+    toast.success("Account created! Check your email to confirm before signing in.");
   };
 
   return (
