@@ -56,7 +56,23 @@ Each chapter can also receive an automatically generated 3D-style video. Video r
 ### Requirements
 
 - [pnpm](https://pnpm.io/) installed
-- Access to the project's Lovable Cloud environment and required service credentials
+- [Go 1.26+](https://go.dev/dl/) installed (for the API server in `server/`)
+- GNU `make` installed (to run everything with `make demo`)
+- Access to a Supabase Postgres (`pgvector`) project and AI provider key configured in `server/.env`
+
+#### Install `make`
+
+- **Windows** (pick one):
+  - Scoop: `scoop install make`
+  - Winget: `winget install ezwinports.make`
+  - Chocolatey: `choco install make`
+- **macOS:**
+  - Included with Xcode Command Line Tools: `xcode-select --install`
+  - Or via Homebrew: `brew install make` (use `make` or `gmake`)
+- **Linux:**
+  - Debian / Ubuntu: `sudo apt update && sudo apt install -y make`
+  - Fedora / RHEL: `sudo dnf install -y make`
+  - Arch Linux: `sudo pacman -S make`
 
 ### Install and start
 
@@ -64,17 +80,29 @@ Each chapter can also receive an automatically generated 3D-style video. Video r
 git clone https://github.com/abhintr2006/lorebook.git
 cd lorebook
 pnpm install
-pnpm run dev
+cp server/.env.example server/.env   # Fill in your Supabase & AI credentials
+make demo
 ```
 
-The development server is normally available at `http://localhost:8080`.
+`make demo` starts both local services together (press `Ctrl+C` to stop both):
+
+- **Frontend:** `http://localhost:8080`
+- **Go API:** `http://localhost:8081/healthz`
+
+*(Without a root `.env`, `scripts/demo.mjs` automatically forwards only `PORT` and `VITE_*` variables from `server/.env` to Vite on Windows, macOS, and Linux.)*
 
 ### Useful commands
 
 ```bash
-pnpm run dev      # Start the development server
-pnpm run build    # Create a production build
-pnpm run preview  # Preview the production build locally
+make demo         # Start Go API server (8081) and Vite frontend (8080) together
+make server       # Start only the Go API server
+make web          # Start only the Vite frontend
+make test         # Run Go vet/tests and frontend typecheck/lint
+make build        # Build Go server binary and frontend production bundle
+make help         # List available Make targets
+pnpm run dev      # Start only the frontend development server
+pnpm run build    # Create a production frontend build
+pnpm run preview  # Preview the production frontend build locally
 pnpm run lint     # Run ESLint
 ```
 
