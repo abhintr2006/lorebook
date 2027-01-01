@@ -1,13 +1,13 @@
-# Contributing to Mnemos
+# Contributing to Lorebook
 
-Thank you for your interest in contributing to **Mnemos** (`story-weaver-ai`).
+Thank you for your interest in contributing to **Lorebook** (`lorebook`).
 
 By participating in this project, you agree to abide by our
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting Bugs & Suggesting Features
 
-- Check [existing issues](https://github.com/abhintr2006/story-weaver-ai/issues)
+- Check [existing issues](https://github.com/abhintr2006/lorebook/issues)
   before opening a new one.
 - For bugs, include steps to reproduce, expected vs. actual behavior, and any
   relevant error logs (with secrets removed).
@@ -26,8 +26,8 @@ By participating in this project, you agree to abide by our
 ### Steps
 
 ```bash
-git clone https://github.com/abhintr2006/story-weaver-ai.git
-cd story-weaver-ai
+git clone https://github.com/abhintr2006/lorebook.git
+cd lorebook
 pnpm install
 pnpm run dev
 ```
@@ -60,7 +60,7 @@ Never commit secrets such as `SUPABASE_SERVICE_ROLE_KEY`, `LOVABLE_API_KEY`, or
 
 1. Push your branch to your fork (or branch if you have write access).
 2. Open a pull request against `master` at
-   <https://github.com/abhintr2006/story-weaver-ai/pulls>.
+   <https://github.com/abhintr2006/lorebook/pulls>.
 3. Describe what changed, why, and how you tested it.
 4. Keep commits clear and concise.
 

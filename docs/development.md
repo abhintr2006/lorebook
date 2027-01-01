@@ -9,8 +9,8 @@
 ## Local Setup
 
 ```bash
-git clone https://github.com/abhintr2006/story-weaver-ai.git
-cd story-weaver-ai
+git clone https://github.com/abhintr2006/lorebook.git
+cd lorebook
 pnpm install
 pnpm run dev
 ```
