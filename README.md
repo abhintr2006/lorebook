@@ -3,9 +3,10 @@
 **AI-assisted storytelling with persistent memory and cinematic chapter videos.** Mnemos lets writers guide a story chapter by chapter while the app carries recent narrative context forward.
 
 [![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![TanStack Start](https://img.shields.io/badge/TanStack-Start-ef4444)](https://tanstack.com/start)
 [![Cloudflare Workers](https://img.shields.io/badge/Deploy-Cloudflare%20Workers-f38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Overview
 
@@ -56,8 +57,8 @@ Each chapter can also receive an automatically generated 3D-style video. Video r
 ### Install and start
 
 ```bash
-git clone <repository-url>
-cd <repository-directory>
+git clone https://github.com/abhintr2006/story-weaver-ai.git
+cd story-weaver-ai
 pnpm install
 pnpm run dev
 ```
@@ -104,7 +105,7 @@ src/
   hooks/            Authentication state
   integrations/     Lovable Cloud client and authentication middleware
   routes/           Auth, private story, and public share pages
-  server/           Story, memory, sharing, and video server functions
+  lib/              Story, memory, sharing, and video server functions
 supabase/
   migrations/       Lovable Cloud schema and access-policy changes
 ```
@@ -112,3 +113,13 @@ supabase/
 ## Implementation note
 
 This repository implements the prototype with TanStack Start, Lovable Cloud, the Lovable AI Gateway, and fal.ai. It does not use the FastAPI, SQLite, or OpenAI API stack described in the original project concept.
+
+## Contributing & Community
+
+- [Contributing Guide](CONTRIBUTING.md) — development setup, checks, and pull request workflow
+- [Code of Conduct](CODE_OF_CONDUCT.md) — community expectations and enforcement
+- [Security Policy](SECURITY.md) — how to report vulnerabilities privately
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
