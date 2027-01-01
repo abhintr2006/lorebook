@@ -15,7 +15,7 @@ const (
 	defaultPort                  = "8081"
 	defaultCORSOrigin            = "http://localhost:8080"
 	defaultAIBaseURL             = "https://generativelanguage.googleapis.com/v1beta/openai"
-	defaultAIChatModel           = "gemini-2.5-flash"
+	defaultAIChatModel           = "gemini-3.5-flash-lite"
 	defaultAIEmbeddingModel      = "gemini-embedding-001"
 	defaultAIEmbeddingDimensions = 1536
 )

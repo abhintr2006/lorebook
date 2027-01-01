@@ -74,20 +74,13 @@ function shutdown(code = 0) {
   setTimeout(() => process.exit(code), 300);
 }
 
-const serverProc = spawn("go", ["run", "./cmd/server"], {
-  cwd: serverDir,
-  stdio: "inherit",
-  shell: isWin,
-  detached: !isWin,
-});
+const serverProc = isWin
+  ? spawn("go run ./cmd/server", { cwd: serverDir, stdio: "inherit", shell: true })
+  : spawn("go", ["run", "./cmd/server"], { cwd: serverDir, stdio: "inherit", detached: true });
 
-const webProc = spawn("pnpm", ["run", "dev"], {
-  cwd: repoRoot,
-  env: webEnv,
-  stdio: "inherit",
-  shell: isWin,
-  detached: !isWin,
-});
+const webProc = isWin
+  ? spawn("pnpm run dev", { cwd: repoRoot, env: webEnv, stdio: "inherit", shell: true })
+  : spawn("pnpm", ["run", "dev"], { cwd: repoRoot, env: webEnv, stdio: "inherit", detached: true });
 
 children.push(serverProc, webProc);
 

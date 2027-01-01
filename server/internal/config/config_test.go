@@ -42,8 +42,8 @@ func TestLoad_DefaultsAndNormalization(t *testing.T) {
 	if cfg.AIBaseURL != "https://generativelanguage.googleapis.com/v1beta/openai" {
 		t.Errorf("AIBaseURL = %q, want Gemini default", cfg.AIBaseURL)
 	}
-	if cfg.AIChatModel != "gemini-2.5-flash" {
-		t.Errorf("AIChatModel = %q, want gemini-2.5-flash", cfg.AIChatModel)
+	if cfg.AIChatModel != "gemini-3.5-flash-lite" {
+		t.Errorf("AIChatModel = %q, want gemini-3.5-flash-lite", cfg.AIChatModel)
 	}
 	if cfg.AIEmbeddingModel != "gemini-embedding-001" {
 		t.Errorf("AIEmbeddingModel = %q, want gemini-embedding-001", cfg.AIEmbeddingModel)
