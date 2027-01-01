@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, type ErrorComponentProps } from "@tanstack/react-router";
-import { getStory } from "@/server/story.functions";
+import { getStory } from "@/lib/story.functions";
 import { StoryWorkspace, type Part, type StoryMeta } from "@/components/story-workspace";
 import { refreshLibrary } from "@/routes/_app";
 

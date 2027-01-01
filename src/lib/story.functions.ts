@@ -60,7 +60,7 @@ async function extractCharacters(fullStory: string): Promise<string[]> {
 
 export const generateStoryPart = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
-  .inputValidator((d) => generateInput.parse(d))
+  .validator((d) => generateInput.parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     let storyId = data.storyId;
@@ -150,7 +150,7 @@ export const listStories = createServerFn({ method: "GET" })
 
 export const getStory = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
-  .inputValidator((d) => idInput.parse(d))
+  .validator((d) => idInput.parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
     const { data: story, error } = await supabase
@@ -170,7 +170,7 @@ export const getStory = createServerFn({ method: "POST" })
 
 export const deleteStory = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
-  .inputValidator((d) => idInput.parse(d))
+  .validator((d) => idInput.parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("stories").delete().eq("id", data.storyId);
     if (error) throw new Error(error.message);
@@ -179,7 +179,7 @@ export const deleteStory = createServerFn({ method: "POST" })
 
 export const setStoryPublic = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
-  .inputValidator((d) => togglePublicInput.parse(d))
+  .validator((d) => togglePublicInput.parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("stories")
@@ -191,7 +191,7 @@ export const setStoryPublic = createServerFn({ method: "POST" })
 
 // Public story fetch (no auth) — uses admin client but only returns rows where is_public = true
 export const getPublicStory = createServerFn({ method: "POST" })
-  .inputValidator((d) => idInput.parse(d))
+  .validator((d) => idInput.parse(d))
   .handler(async ({ data }) => {
     const { data: story, error } = await supabaseAdmin
       .from("stories")
@@ -280,7 +280,7 @@ async function callFalVideo(prompt: string): Promise<string> {
 
 export const generateChapterVideo = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
-  .inputValidator((d) => partIdInput.parse(d))
+  .validator((d) => partIdInput.parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
 

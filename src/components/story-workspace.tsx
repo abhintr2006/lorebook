@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { generateStoryPart, setStoryPublic, generateChapterVideo } from "@/server/story.functions";
+import { generateStoryPart, setStoryPublic, generateChapterVideo } from "@/lib/story.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
