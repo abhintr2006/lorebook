@@ -31,6 +31,9 @@ dist-ssr
 *.sln
 *.sw?
 
+# Environment
+.env
+
 # Go backend
 server/.env
 server/bin/
