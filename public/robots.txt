@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /lorebook/story/
+
+Sitemap: https://abhintr2006.github.io/lorebook/sitemap.xml

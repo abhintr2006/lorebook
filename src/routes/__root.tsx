@@ -25,28 +25,39 @@ function NotFoundComponent() {
   );
 }
 
+const SITE_URL = "https://abhintr2006.github.io/lorebook/";
+const OG_IMAGE_URL = `${SITE_URL}og-image.jpg`;
+const OG_TITLE = "Lorebook — AI Story Generator with Memory";
+const OG_DESCRIPTION =
+  "AI-assisted storytelling with persistent narrative memory, character tracking, and cinematic 3D chapter videos.";
+const OG_IMAGE_ALT = "Lorebook sign-in screen featuring a midnight-library gold emblem";
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lorebook — AI Story Generator with Memory" },
-      {
-        name: "description",
-        content:
-          "Generate immersive stories with an AI that remembers characters, plot, and tone across every chapter.",
-      },
+      { title: OG_TITLE },
+      { name: "description", content: OG_DESCRIPTION },
       { name: "author", content: "Lorebook" },
-      { property: "og:title", content: "Lorebook — AI Story Generator with Memory" },
-      {
-        property: "og:description",
-        content: "Tales that remember themselves. Memory-based AI storytelling.",
-      },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
+      { property: "og:site_name", content: "Lorebook" },
+      { property: "og:url", content: SITE_URL },
+      { property: "og:title", content: OG_TITLE },
+      { property: "og:description", content: OG_DESCRIPTION },
+      { property: "og:image", content: OG_IMAGE_URL },
+      { property: "og:image:type", content: "image/jpeg" },
+      { property: "og:image:width", content: "1907" },
+      { property: "og:image:height", content: "946" },
+      { property: "og:image:alt", content: OG_IMAGE_ALT },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: OG_TITLE },
+      { name: "twitter:description", content: OG_DESCRIPTION },
+      { name: "twitter:image", content: OG_IMAGE_URL },
+      { name: "twitter:image:alt", content: OG_IMAGE_ALT },
     ],
     links: [
+      { rel: "canonical", href: SITE_URL },
       {
         rel: "icon",
         href: `${import.meta.env.BASE_URL}favicon.ico`,
