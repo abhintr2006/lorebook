@@ -43,6 +43,14 @@ export function StoryWorkspace({
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const triggeredRef = useRef<Set<string>>(new Set());
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -60,6 +68,7 @@ export function StoryWorkspace({
     }
     try {
       const res = await startChapterVideo(partId);
+      if (!mountedRef.current) return;
       if (res.status === "ready" && res.videoUrl) {
         setParts((ps) =>
           ps.map((p) =>
@@ -76,6 +85,7 @@ export function StoryWorkspace({
         );
       }
     } catch (e) {
+      if (!mountedRef.current) return;
       const msg = e instanceof Error ? e.message : "Video generation failed";
       setParts((ps) =>
         ps.map((p) => (p.id === partId ? { ...p, video_status: "failed", video_error: msg } : p)),
@@ -92,13 +102,12 @@ export function StoryWorkspace({
 
   useEffect(() => {
     if (!pendingIds) return;
-    let active = true;
     for (const partId of pendingIds.split(",")) {
       if (triggeredRef.current.has(partId)) continue;
       triggeredRef.current.add(partId);
       startChapterVideo(partId)
         .then((res) => {
-          if (!active) return;
+          if (!mountedRef.current) return;
           if (res.status === "ready" && res.videoUrl) {
             setParts((ps) =>
               ps.map((p) =>
@@ -116,7 +125,7 @@ export function StoryWorkspace({
           }
         })
         .catch((e) => {
-          if (!active) return;
+          if (!mountedRef.current) return;
           const msg = e instanceof Error ? e.message : "Video generation failed";
           setParts((ps) =>
             ps.map((p) =>
@@ -126,9 +135,6 @@ export function StoryWorkspace({
           toast.error(`3D video failed: ${msg}`);
         });
     }
-    return () => {
-      active = false;
-    };
   }, [pendingIds]);
 
   // Poll backend every 4s for any chapter video currently processing
