@@ -221,7 +221,7 @@ func (s *Store) CreateStoryAndPart(ctx context.Context, userID string, storyID *
 	if err != nil {
 		return "", PartRecord{}, fmt.Errorf("begin transaction: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var targetStoryID string
 	if storyID == nil {
@@ -434,7 +434,7 @@ func (s *Store) ClaimVideoJob(ctx context.Context, userID, partID string) (part 
 	if err != nil {
 		return VideoPartInput{}, false, false, fmt.Errorf("begin video claim tx: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var videoStatus string
 	var videoURL *string
