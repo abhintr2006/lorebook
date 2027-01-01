@@ -117,11 +117,16 @@ func NewHandler(deps Deps) http.Handler {
 
 func (s *server) withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.allowAllOrigin {
+			w.Header().Add("Vary", "Origin")
+		}
 		origin := strings.TrimRight(strings.TrimSpace(r.Header.Get("Origin")), "/")
 		if origin != "" {
 			if _, ok := s.allowedOrigins[origin]; ok {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
-				w.Header().Add("Vary", "Origin")
+				if s.allowAllOrigin {
+					w.Header().Add("Vary", "Origin")
+				}
 			} else if s.allowAllOrigin {
 				w.Header().Set("Access-Control-Allow-Origin", "*")
 			}

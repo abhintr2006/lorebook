@@ -79,6 +79,7 @@ type VideoPartInput struct {
 	AIText     string
 	Memory     memory.StoryMemory
 	Characters []string
+	VideoURL   *string
 }
 
 // ListStories returns all stories owned by userID ordered by most recently updated first.
@@ -220,7 +221,7 @@ func (s *Store) CreateStoryAndPart(ctx context.Context, userID string, storyID *
 	if err != nil {
 		return "", PartRecord{}, fmt.Errorf("begin transaction: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var targetStoryID string
 	if storyID == nil {
@@ -433,7 +434,7 @@ func (s *Store) ClaimVideoJob(ctx context.Context, userID, partID string) (part 
 	if err != nil {
 		return VideoPartInput{}, false, false, fmt.Errorf("begin video claim tx: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var videoStatus string
 	var videoURL *string
@@ -476,6 +477,7 @@ func (s *Store) ClaimVideoJob(ctx context.Context, userID, partID string) (part 
 	}
 
 	if videoStatus == "ready" && videoURL != nil && *videoURL != "" {
+		part.VideoURL = videoURL
 		return part, false, true, nil
 	}
 	if videoStatus == "processing" {

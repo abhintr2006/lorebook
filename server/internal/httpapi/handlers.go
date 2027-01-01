@@ -403,15 +403,9 @@ func (s *server) handleStartVideo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if alreadyReady {
-		status, err := s.deps.Store.GetVideoStatus(r.Context(), userID, partID)
-		if err != nil {
-			s.logger.Error("get ready video status failed", "userId", userID, "partId", partID, "error", err)
-			writeError(w, http.StatusInternalServerError, "failed to load video status")
-			return
-		}
 		videoURL := ""
-		if status.VideoURL != nil {
-			videoURL = *status.VideoURL
+		if part.VideoURL != nil {
+			videoURL = *part.VideoURL
 		}
 		writeJSON(w, http.StatusOK, map[string]string{
 			"videoUrl": videoURL,

@@ -1,7 +1,7 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { listStories, deleteStory } from "@/lib/story.functions";
+import { deleteStory, listStories } from "@/lib/api";
+import type { StoryListItem } from "@/lib/story-memory";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Sidebar,
@@ -31,28 +31,18 @@ import {
 import { BookOpen, Plus, LogOut, Trash2, Globe } from "lucide-react";
 import { toast } from "sonner";
 
-type StoryRow = {
-  id: string;
-  title: string;
-  updated_at: string;
-  is_public: boolean;
-  characters: string[] | null;
-};
-
 export function AppSidebar({ refreshKey = 0 }: { refreshKey?: number }) {
-  const list = useServerFn(listStories);
-  const del = useServerFn(deleteStory);
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [stories, setStories] = useState<StoryRow[]>([]);
+  const [stories, setStories] = useState<StoryListItem[]>([]);
 
   useEffect(() => {
     let active = true;
-    list()
+    listStories()
       .then((res) => {
-        if (active) setStories(res.stories as StoryRow[]);
+        if (active) setStories(res.stories);
       })
       .catch((e) => {
         if (active) {
@@ -62,7 +52,7 @@ export function AppSidebar({ refreshKey = 0 }: { refreshKey?: number }) {
     return () => {
       active = false;
     };
-  }, [list, refreshKey]);
+  }, [refreshKey]);
 
   const onLogout = async () => {
     await supabase.auth.signOut();
@@ -71,7 +61,7 @@ export function AppSidebar({ refreshKey = 0 }: { refreshKey?: number }) {
 
   const onDelete = async (id: string) => {
     try {
-      await del({ data: { storyId: id } });
+      await deleteStory(id);
       setStories((s) => s.filter((x) => x.id !== id));
       toast.success("Story deleted");
       if (pathname === `/story/${id}`) navigate({ to: "/" });
