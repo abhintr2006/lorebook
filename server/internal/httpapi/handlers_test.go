@@ -911,3 +911,68 @@ func TestCORS_PreflightAndAllowedOrigin(t *testing.T) {
 		t.Fatalf("disallowed origin Vary = %q, want Origin", got)
 	}
 }
+
+func TestGenerateHandler_BoundsPostSaveContexts(t *testing.T) {
+	store := &fakeStore{
+		listUnindexedPartsFn: func(_ context.Context, _, _, _ string, _ int) ([]db.UnindexedPart, error) {
+			return []db.UnindexedPart{
+				{ID: "p-1", UserInput: "u1", AIText: "a1"},
+			}, nil
+		},
+	}
+
+	var embedDeadlines []time.Time
+	var chatDeadlines []time.Time
+	var chatHasDeadline []bool
+	chatIdx := 0
+
+	aiClient := &fakeAI{
+		embedFn: func(ctx context.Context, _ string) ([]float32, error) {
+			dl, ok := ctx.Deadline()
+			if !ok {
+				t.Errorf("post-save embed call missing context deadline")
+			} else {
+				embedDeadlines = append(embedDeadlines, dl)
+			}
+			return make([]float32, db.VectorDimension), nil
+		},
+		chatFn: func(ctx context.Context, _, _ string) (string, error) {
+			chatIdx++
+			dl, ok := ctx.Deadline()
+			chatHasDeadline = append(chatHasDeadline, ok)
+			chatDeadlines = append(chatDeadlines, dl)
+			if chatIdx == 1 {
+				return "The lantern glowed steadily.", nil
+			}
+			return `{"summary":"","memory":{"characters":[],"locations":[],"threads":[]}}`, nil
+		},
+	}
+
+	h := newTestHandler(store, &fakeAuth{userID: testUserID}, aiClient, &fakeVideo{})
+	rr := doRequest(h, http.MethodPost, "/api/stories/generate", testToken, map[string]any{
+		"storyId":   nil,
+		"userInput": "Light the lantern",
+	})
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", rr.Code, rr.Body.String())
+	}
+	if len(embedDeadlines) != 2 {
+		t.Fatalf("embed calls with deadlines = %d, want 2 (new part + backfill)", len(embedDeadlines))
+	}
+	for i, dl := range embedDeadlines {
+		rem := time.Until(dl)
+		if rem <= 0 || rem > 16*time.Second {
+			t.Errorf("embed[%d] remaining deadline = %v, want (0, 16s]", i, rem)
+		}
+	}
+	if len(chatHasDeadline) != 2 {
+		t.Fatalf("chat calls = %d, want 2", len(chatHasDeadline))
+	}
+	if !chatHasDeadline[1] {
+		t.Fatalf("memory update chat call missing context deadline")
+	}
+	if rem := time.Until(chatDeadlines[1]); rem <= 0 || rem > 26*time.Second {
+		t.Errorf("memory update remaining deadline = %v, want (0, 26s]", rem)
+	}
+}

@@ -1,9 +1,11 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/toxicbishop/lorebook/server/internal/ai"
@@ -13,12 +15,15 @@ import (
 )
 
 const (
-	rawHistoryWindow  = 5
-	ragMatchCount     = 3
-	ragMinSimilarity  = 0.35
-	embedBackfillCap  = 3
-	maxTitleRunes     = 60
-	maxUserInputRunes = 2000
+	rawHistoryWindow    = 5
+	ragMatchCount       = 3
+	ragMinSimilarity    = 0.35
+	embedBackfillCap    = 3
+	embedCallTimeout    = 15 * time.Second
+	embedTotalBudget    = 25 * time.Second
+	memoryUpdateTimeout = 25 * time.Second
+	maxTitleRunes       = 60
+	maxUserInputRunes   = 2000
 )
 
 type generateRequest struct {
@@ -220,31 +225,42 @@ func (s *server) handleGenerateStory(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 7. Best-effort embed new chapter.
+	embedBudgetCtx, cancelEmbedBudget := context.WithTimeout(ctx, embedTotalBudget)
+	defer cancelEmbedBudget()
+	embedWithTimeout := func(text string) ([]float32, error) {
+		callCtx, cancel := context.WithTimeout(embedBudgetCtx, embedCallTimeout)
+		defer cancel()
+		return s.deps.AI.Embed(callCtx, text)
+	}
+
 	embedText := "User direction: " + userInput + "\n\n" + aiText
 	embedFailed := false
-	newVec, err := s.deps.AI.Embed(ctx, embedText)
+	newVec, err := embedWithTimeout(embedText)
 	if err != nil {
 		embedFailed = true
 		s.logger.Warn("new chapter embedding failed", "partId", part.ID, "error", err)
 	} else if len(newVec) > 0 {
-		if err := s.deps.Store.SaveEmbedding(ctx, userID, part.ID, newVec); err != nil {
+		if err := s.deps.Store.SaveEmbedding(embedBudgetCtx, userID, part.ID, newVec); err != nil {
 			s.logger.Warn("save new chapter embedding failed", "partId", part.ID, "error", err)
 		}
 	}
 
 	// 8. Best-effort backfill up to 3 oldest unindexed chapters, stopping silently on first error.
-	if !embedFailed {
-		unindexed, err := s.deps.Store.ListUnindexedParts(ctx, userID, savedStoryID, part.ID, embedBackfillCap)
+	if !embedFailed && embedBudgetCtx.Err() == nil {
+		unindexed, err := s.deps.Store.ListUnindexedParts(embedBudgetCtx, userID, savedStoryID, part.ID, embedBackfillCap)
 		if err != nil {
 			s.logger.Warn("list unindexed parts failed", "storyId", savedStoryID, "error", err)
 		} else {
 			for _, up := range unindexed {
+				if embedBudgetCtx.Err() != nil {
+					break
+				}
 				text := "User direction: " + up.UserInput + "\n\n" + up.AIText
-				vec, err := s.deps.AI.Embed(ctx, text)
+				vec, err := embedWithTimeout(text)
 				if err != nil || len(vec) == 0 {
 					break
 				}
-				if err := s.deps.Store.SaveEmbedding(ctx, userID, up.ID, vec); err != nil {
+				if err := s.deps.Store.SaveEmbedding(embedBudgetCtx, userID, up.ID, vec); err != nil {
 					s.logger.Warn("save backfill embedding failed", "partId", up.ID, "error", err)
 					break
 				}
@@ -283,8 +299,11 @@ func (s *server) handleGenerateStory(w http.ResponseWriter, r *http.Request) {
 	}
 	memSys, memUsr := ai.BuildMemoryUpdatePrompt(prevSummary, prevMem, aged, legacyRecent, legacyNames, newPartCtx)
 
+	memCtx, cancelMem := context.WithTimeout(ctx, memoryUpdateTimeout)
+	defer cancelMem()
+
 	memUpdated := false
-	rawMem, err := s.deps.AI.Chat(ctx, memSys, memUsr)
+	rawMem, err := s.deps.AI.Chat(memCtx, memSys, memUsr)
 	if err != nil {
 		s.logger.Warn("memory update chat failed", "storyId", savedStoryID, "error", err)
 	} else if parsed, err := memory.ParseMemoryUpdate(rawMem); err != nil {
